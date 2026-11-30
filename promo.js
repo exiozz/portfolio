@@ -39,7 +39,12 @@
     { id: "stylized-forest-pack", name: "Stylized Forest Pack", cat: "models", catLabel: "3D Models", eur: 8, rbx: 650, badge: "New", rank: 4, added: 3,
       desc: "18 stylized nature assets: trees, bushes, rocks, mushrooms, flowers… ready for Roblox.", tags: ["Low Poly", "Nature", "FBX"],
       cover: "img/forest.jpg", video: { src: "assets/forest-pack/presentation.mp4", poster: "assets/forest-pack/presentation-poster.jpg" },
-      gallery: [["img/forest.jpg", "Forest Pack — full scene"]].concat(["Oak", "Oak — variant", "Autumn tree", "Birch", "Pine", "Pine — variant", "Bush", "Berry bush", "Stump", "Log", "Large rock", "Medium rock", "Small rock", "Red mushroom", "Brown mushrooms", "Flowers", "Grass", "Fern"].map((n, i) => [`img/forest-${String(i + 1).padStart(2, "0")}.webp`, n])) }
+      gallery: [["img/forest.jpg", "Forest Pack — full scene"]].concat(["Oak", "Oak — variant", "Autumn tree", "Birch", "Pine", "Pine — variant", "Bush", "Berry bush", "Stump", "Log", "Large rock", "Medium rock", "Small rock", "Red mushroom", "Brown mushrooms", "Flowers", "Grass", "Fern"].map((n, i) => [`img/forest-${String(i + 1).padStart(2, "0")}.webp`, n])) },
+    { id: "bomb-duels-full-game", name: "Bomb Duels — Full PvP Game", cat: "templates", catLabel: "Templates", eur: 55, rbx: 4400, badge: "New", rank: 5, added: 5,
+      desc: "A complete, published Roblox PvP game (59K+ visits): 1v1 and 2v2 bomb duels with matchmaking and parties, a parkour movement kit (wall run, slide, mantle, evade), AI bots, bomb and effect cases, game passes, XP and levels, leaderboards and a full admin panel. You get the whole place file, a setup guide and the 13 movement animations. Ranked, FFA and Zombie are not finished yet, and the tutorial place is not included.",
+      tags: ["Full game", "PvP", "Matchmaking", "Admin panel"],
+      cover: "img/bomb-duels-1.webp",
+      gallery: [1, 2, 3, 4, 5].map(i => [`img/bomb-duels-${i}.webp`, `Bomb Duels — artwork ${i}`]) }
   ];
   const CATEGORIES = [["all", "All", "folder-open"], ["models", "3D Models", "box"], ["scripts", "Scripts", "terminal"], ["ui", "UI Kits", "pen-tool"], ["gfx", "GFX Packs", "palette"], ["templates", "Templates", "layout-grid"], ["audio", "Audio", "audio-lines"], ["discord", "Discord", "bot"]];
 

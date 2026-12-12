@@ -1546,3 +1546,43 @@ html[data-theme="light"] .btn-w::after, html[data-theme="light"] .nav-shop::afte
 .no-add .a-select { height: 38px; flex: 1; min-width: 200px; }
 .no-total { display: block; margin-top: 8px; font: 700 24px/1 var(--display); letter-spacing: -.02em; color: var(--ink); text-transform: none; }
 @media (max-width: 640px) { .a-searchrow { flex-wrap: wrap; } .a-newo { width: 100%; justify-content: center; } }
+
+/* ---------- Animations v2 ---------- */
+/* Cartes des grilles : arrivée en cascade */
+html.motion .pop:not(.popped) { opacity: 0; transform: translateY(28px) scale(.97); }
+.pop.popped:not(.settled) { transition: opacity .8s var(--ease), transform .95s cubic-bezier(.16, 1, .3, 1) !important; }
+/* Kickers : glissent depuis la gauche avant le titre */
+.kicker.rv { transform: translateX(-16px); filter: none; }
+.kicker.rv.in { transform: none; }
+/* Inclinaison 3D sous la souris */
+.stat, .plan { transition: opacity .9s var(--ease), filter .9s var(--ease), transform .6s var(--ease), border-color .2s var(--ease), background-color .2s var(--ease); }
+.pcard, .tech { transition: border-color .25s var(--ease), background-color .2s var(--ease), transform .6s var(--ease); }
+.tilting { transform: perspective(900px) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) translateY(-4px) !important; transition: transform .14s linear, border-color .25s var(--ease), background-color .25s var(--ease) !important; will-change: transform; }
+/* Boutons magnétiques */
+.btn, .nav-shop { transition: background-color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease), translate .45s cubic-bezier(.16, 1, .3, 1), opacity .2s var(--ease); }
+
+/* ---------- Scroll : blocs collants ---------- */
+.faq-side { top: min(calc(var(--bar-h, 0px) + 110px), var(--fit, 9999px)); }
+@media (min-width: 961px) {
+  .contact-grid > .box { position: sticky; top: min(calc(var(--bar-h, 0px) + 96px), var(--fit, 9999px)); }
+}
+
+/* ---------- Scroll : transitions liées au défilement ----------
+   Légères et peu coûteuses (seulement position, taille et opacité, gérées par la carte graphique) :
+   chaque section monte doucement en entrant, le hero s'éloigne quand on descend.
+   Navigateurs sans support : rien ne change. */
+@supports (animation-timeline: view()) {
+  html.motion:not(.no-motion) .sec > .wrap {
+    animation: sec-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 420px;
+  }
+  html.motion:not(.no-motion) .hero > .wrap {
+    animation: hero-out linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+}
+@keyframes sec-in { from { opacity: .3; transform: translateY(60px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes hero-out { to { opacity: .2; transform: translateY(-80px) scale(.95); } }
+.sec > .wrap, .hero > .wrap { transform-origin: 50% 0; }

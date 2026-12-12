@@ -577,9 +577,11 @@
     requestAnimationFrame(loop);
   }
 
-  /* Apparition au scroll */
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .15 });
-  $$(".rv").forEach((el, i) => { el.style.transitionDelay = `${(i % 6) * 70}ms`; io.observe(el); });
+  /* Apparition au scroll : motion.js enchaîne les éléments un par un, dans l'ordre de la page */
+  // motion.js est chargé en defer : en attendant, on garde les éléments de côté pour lui
+  const show = el => (window.Motion ? Motion.reveal(el) : (window.MotionPending = window.MotionPending || []).push(el));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }), { threshold: .15 });
+  $$(".rv").forEach(el => io.observe(el));
 
   /* Lien actif dans la nav */
   const links = $$(".links a");

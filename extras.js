@@ -302,7 +302,6 @@
   /* ---------- Quoi de neuf : journal des mises à jour, point rouge s'il y a du nouveau ----------
      Ajoute une ligne EN HAUT de la liste à chaque nouveauté (id unique, date AAAA-MM-JJ). */
   const CHANGELOG = [
-    { id: "advent-2026", date: "2026-11-26", tag: "Event", title: "Advent calendar", text: "A gift every day from December 1st to 24th: promo codes, wallpapers, dev tips and challenges.", href: "index.html#advent" },
     { id: "badge-quiz", date: "2026-11-26", tag: "New", title: "Your avatar on the badge", text: "Type your Roblox username at the bottom of the home page, plus a 3-question quiz to find the right service.", href: "index.html#badge-me" },
     { id: "quote-sim", date: "2026-11-26", tag: "New", title: "Quote simulator", text: "Get a price range for your project in a few clicks, then send it as a request.", href: "index.html#quote" },
     { id: "shop-v3", date: "2026-11-26", tag: "Shop", title: "Wishlist, ratings and bundles", text: "Save assets with the heart, read buyer ratings, and get −20% when you take 2 assets or more.", href: "shop.html" },

@@ -1155,7 +1155,7 @@
           <span class="st ${cls}">${st}</span>
           <div class="a-acts"><button class="c-rm" data-promo-copy="${esc(base + "shop.html?promo=" + p.code)}" aria-label="Copy share link"><i data-lucide="link"></i></button><button class="c-rm" data-promo-del="${esc(p.code)}" aria-label="Delete ${esc(p.code)}"><i data-lucide="trash-2"></i></button></div>
         </div>`; }).join("")}</div>` : `<div class="d-empty" style="padding:28px 12px"><i data-lucide="ticket"></i><b>No code yet</b><span>Create your first one above</span></div>`}
-      ${local.length ? `<details class="a-local"><summary>Automatic codes (${local.length}) · Advent calendar</summary><div class="a-list">${local.map(([code, p]) => `<div class="a-item"><span class="pb-code">${esc(code)}</span><div><b>${esc(p.label)}</b><span>−${p.pct}%${p.from ? " · " + esc(p.from) : ""}</span></div></div>`).join("")}</div></details>` : ""}`;
+      ${local.length ? `<details class="a-local"><summary>Automatic codes (${local.length})</summary><div class="a-list">${local.map(([code, p]) => `<div class="a-item"><span class="pb-code">${esc(code)}</span><div><b>${esc(p.label)}</b><span>−${p.pct}%${p.from ? " · " + esc(p.from) : ""}</span></div></div>`).join("")}</div></details>` : ""}`;
     icons();
   }
   document.addEventListener("click", async e => {

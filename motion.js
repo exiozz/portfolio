@@ -164,7 +164,7 @@
 
 
   /* Lumière qui suit la souris sur les cartes */
-  const glowSel = ".pcard, .stat, .plan, .box, .tech, .social, .qs-svc, .adv-door, .offer, .faq-list .qa, .bm-box, .ask, .qs-res";
+  const glowSel = ".pcard, .stat, .plan, .box, .tech, .social, .qs-svc, .offer, .faq-list .qa, .bm-box, .ask, .qs-res";
   document.addEventListener("pointermove", e => {
     const el = e.target.closest && e.target.closest(glowSel); if (!el) return;
     const r = el.getBoundingClientRect();

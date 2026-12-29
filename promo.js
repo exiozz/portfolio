@@ -9,7 +9,6 @@
   /* ---------- Réglages à modifier ---------- */
   const PROMO = {
     // CODE: { pct: remise en %, label: texte affiché, from: premier jour valable, until: dernier jour valable (AAAA-MM-JJ) ou null }
-    // Les codes du calendrier de l'Avent sont ajoutés automatiquement par advent.js
     // Exemple : EXIOZZ10: { pct: 10, label: "10% off the whole site", until: "2026-12-31" }
     codes: {},
     // Code mis en avant dans la barre du haut, ou null pour ne pas afficher de barre
@@ -63,7 +62,7 @@
 
   /* ---------- Codes promo ---------- */
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  // Les codes créés dans l'espace admin sont gardés et vérifiés sur le serveur ; ceux écrits ici (et ceux de l'Avent) restent locaux
+  // Les codes créés dans l'espace admin sont gardés et vérifiés sur le serveur ; ceux écrits ici restent locaux
   const API = "https://exiozz-shop.tomokari-perso.workers.dev";
   const norm = raw => String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
   const dateOk = p => !(p.from && today() < p.from) && !(p.until && today() > p.until);

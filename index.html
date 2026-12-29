@@ -171,7 +171,7 @@
         </div>
       </div>
       <a class="portrait rv" href="https://www.roblox.com/users/1675753236/profile" aria-label="My Roblox profile">
-        <img src="img/avatar-bust.png" alt="Exiozz's Roblox avatar">
+        <img src="img/avatar-bust.png" alt="Exiozz's Roblox avatar" data-my-bust>
       </a>
     </div>
     <div class="stats">
@@ -179,20 +179,6 @@
       <a href="#portfolio" class="stat rv" data-tab="stack"><div class="stat-top"><span class="stat-ic"><i data-lucide="award"></i></span><b data-count="3" data-suffix="+">3+</b></div><div class="stat-bot"><span>Years of experience</span><i data-lucide="arrow-up-right"></i></div></a>
       <a href="#contact" class="stat rv"><div class="stat-top"><span class="stat-ic"><i data-lucide="star"></i></span><b data-count="5" data-dec="1" id="stat-avg">5.0</b></div><div class="stat-bot"><span id="stat-rev">10 client reviews</span><i data-lucide="arrow-up-right"></i></div></a>
     </div>
-  </div>
-</section>
-
-<section class="sec adv" id="advent" hidden>
-  <div class="wrap">
-    <div class="adv-top">
-      <div>
-        <div class="kicker rv">Advent calendar</div>
-        <h2 class="title rv" style="margin-top:16px">A gift<br>every day</h2>
-        <p class="subtitle rv">From December 1st to 24th, a new box opens at midnight: promo codes, wallpapers, Roblox dev tips and challenges. Come back every day.</p>
-      </div>
-      <div class="adv-xmas rv"><span class="kicker">Christmas in</span><b data-xmas>—</b></div>
-    </div>
-    <div class="adv-grid rv" data-advent-grid></div>
   </div>
 </section>
 
@@ -369,7 +355,7 @@
       <h2 class="title rv" style="margin-top:16px">Frequently<br>asked</h2>
       <p class="subtitle rv">Everything people ask me before starting a project or buying an asset.</p>
       <div class="ask rv">
-        <img src="img/avatar-bust.png" alt="" class="ask-av">
+        <img src="img/avatar-bust.png" alt="" class="ask-av" data-my-bust>
         <div><b>Another question?</b><span>Message me directly, I'll answer on Discord or by email.</span></div>
         <div class="btns" style="margin-top:4px">
           <a class="btn btn-w" href="https://discord.gg/rGcdngHsCe"><i data-lucide="message-circle"></i>Discord</a>
@@ -466,7 +452,6 @@
 <aside class="act" id="act" hidden aria-live="polite"></aside>
 
 <script src="promo.js"></script>
-<script src="advent.js"></script>
 <script src="content.js"></script>
 <script src="ui.js"></script>
 <script src="extras.js"></script>
@@ -1345,44 +1330,6 @@
     timer = setTimeout(show, 9000);
   })();
 
-  /* Calendrier de l'Avent */
-  if (window.Advent) {
-    const advEl = $("#advent");
-    Advent.mount(advEl, { onOpen: (n, r, d) => {
-      const codeOk = r.type === "code" && d.today;
-      const body = r.type === "code"
-        ? `<div class="adv-code"><span class="pb-code">${r.code}</span><button class="btn btn-o" data-adv-copy="${r.code}"><i data-lucide="copy"></i>Copy</button></div>
-           ${codeOk ? `<button class="btn btn-w wide" data-promo-now="${r.code}"><i data-lucide="ticket-percent"></i>Apply it now</button>` : `<p class="d-note">This code only works on December ${n}${d.today ? "" : " — " + (new Date() < new Date(d.iso + "T00:00:00") ? "come back that day" : "it has expired")}.</p>`}`
-        : r.type === "wallpaper" ? `<img class="adv-wall" src="${r.src}" alt="${esc(r.title)}"><a class="btn btn-w wide" href="${r.src}" download><i data-lucide="download"></i>Download the wallpaper</a>`
-        : r.type === "game" ? `<button class="btn btn-w wide" data-adv-game><i data-lucide="gamepad-2"></i>Play Brick Catch</button><p class="d-note">Your best so far: ${(() => { try { return +localStorage.getItem("exiozz-brick-best") || 0; } catch (e) { return 0; } })()} points.</p>`
-        : `<div class="adv-tip"><i data-lucide="code-xml"></i><span>Roblox dev tip</span></div>`;
-      $("#modal-in").className = "modal-in solo adv-modal";
-      $("#modal-in").innerHTML = `<div class="adv-gift"><span class="kicker">Day ${n} · December ${n}</span><h3>${esc(r.title)}</h3><p>${esc(r.text)}</p>${body}</div>`;
-      $("#modal").classList.add("open"); icons();
-      if (!reduce) confetti();
-    } });
-    if (Advent.inSeason) {
-      advEl.hidden = false;
-      $$(".rv", advEl).forEach(el => io.observe(el));
-      const nav = $(".links"), a = document.createElement("a"); a.href = "#advent"; a.textContent = "Advent"; a.className = "nav-adv";
-      nav.insertBefore(a, nav.querySelector('a[href="#portfolio"]')); links.push(a); secIO.observe(advEl);
-      a.addEventListener("click", () => $("#nav-in").classList.remove("open"));
-      UI.palette.add(() => [{ g: "Go to", label: "Advent calendar", hint: "A gift every day until Christmas", icon: "gift", k: "christmas noel gift", run: () => advEl.scrollIntoView({ behavior: "smooth" }), top: true }]);
-    }
-  }
-  document.addEventListener("click", async e => {
-    const c = e.target.closest("[data-adv-copy]"); if (c) { try { await navigator.clipboard.writeText(c.dataset.advCopy); toast("Code copied"); } catch (err) { toast(c.dataset.advCopy); } }
-    const pn = e.target.closest("[data-promo-now]"); if (pn) { const r = await X.Promo.apply(pn.dataset.promoNow); toast(r.ok ? `Code ${r.code} applied · −${r.pct}%` : r.msg); if (r.ok) closeModal(); }
-    if (e.target.closest("[data-adv-game]")) { closeModal(); UI.game.open(); }
-  });
-  // Petits confettis quand on ouvre une case
-  function confetti() {
-    const layer = document.createElement("div"); layer.className = "confetti"; layer.setAttribute("aria-hidden", "true");
-    const colors = ["#ff5a1f", "#f5c542", "#3fcf74", "#5b9df5", "#f2f2f2", "#ff5d7a"];
-    for (let i = 0; i < 70; i++) { const p = document.createElement("i"); p.style.cssText = `left:${50 + (Math.random() - .5) * 30}%;background:${colors[i % colors.length]};--dx:${(Math.random() - .5) * 900}px;--dy:${-200 - Math.random() * 500}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .15}s`; layer.appendChild(p); }
-    document.body.appendChild(layer); setTimeout(() => layer.remove(), 2200);
-  }
-
   /* Quiz : 3 questions → le bon service, pré-rempli dans le simulateur */
   const QUIZ = [
     ["What are you working on?", [["roblox", "A Roblox game", "gamepad-2"], ["web", "A website", "globe"], ["discord", "A Discord server", "message-circle"], ["gfx", "Visuals & branding", "palette"], ["3d", "3D models", "box"]]],
@@ -1436,7 +1383,7 @@
   /* Badge perso : l'avatar Roblox du visiteur prend la place du mien */
   const BADGE_KEY = "exiozz-badge";
   const badgeImg = $("#badge .badge-photo img"), badgeName = $("#badge .badge-name"), badgeRole = $("#badge .badge-role");
-  const DEFAULT_BADGE = { img: badgeImg.getAttribute("src"), name: badgeName.textContent, role: badgeRole.innerHTML };
+  const DEFAULT_BADGE = { img: badgeImg.getAttribute("src"), bust: "img/avatar-bust.png", name: badgeName.textContent, role: badgeRole.innerHTML };
   const fetchAvatar = async u => {
     try { const r = await fetch(`${UI.Account.API}/api/roblox-avatar?u=${encodeURIComponent(u)}`); const d = await r.json().catch(() => ({})); if (r.ok) return d; if (r.status === 404 || r.status === 400) throw new Error(d.error ? "No Roblox player with this username" : "Not found"); } catch (e) { if (/Roblox player|Not found/.test(e.message)) throw e; }
     // Repli : miroir public de l'API Roblox
@@ -1448,7 +1395,7 @@
   };
   const setBadge = (d, kick) => {
     if (d) { badgeImg.src = d.img; badgeName.textContent = d.displayName; badgeRole.textContent = "@" + d.name; $("#bm-av").src = d.img; $("#bm-in").value = d.name; }
-    else { badgeImg.src = DEFAULT_BADGE.img; badgeName.textContent = DEFAULT_BADGE.name; badgeRole.innerHTML = DEFAULT_BADGE.role; $("#bm-av").src = "img/avatar-bust.png"; $("#bm-in").value = ""; }
+    else { badgeImg.src = DEFAULT_BADGE.img; badgeName.textContent = DEFAULT_BADGE.name; badgeRole.innerHTML = DEFAULT_BADGE.role; $("#bm-av").src = DEFAULT_BADGE.bust; $("#bm-in").value = ""; }
     $("#badge").classList.toggle("visitor", !!d); $("#bm-acts").hidden = !d;
     if (kick) kickBadge();
   };
@@ -1478,7 +1425,32 @@
     const shared = new URLSearchParams(location.search).get("badge");
     let saved = null; try { saved = JSON.parse(localStorage.getItem(BADGE_KEY) || "null"); } catch (e) {}
     if (shared && /^[A-Za-z0-9_]{3,20}$/.test(shared)) fetchAvatar(shared).then(d => { setBadge(d); $("#bm-acts").hidden = true; toast(`${d.displayName} put their avatar on the badge · try yours at the bottom of the page`); }).catch(() => {});
-    else if (saved && saved.img) setBadge(saved);
+    else if (saved && saved.img) {
+      setBadge(saved);
+      // L'avatar a pu changer depuis l'enregistrement : on le rafraîchit, sauf si le badge a été modifié entre-temps
+      const before = localStorage.getItem(BADGE_KEY);
+      fetchAvatar(saved.name).then(d => { if (localStorage.getItem(BADGE_KEY) !== before) return; localStorage.setItem(BADGE_KEY, JSON.stringify(d)); setBadge(d); }).catch(() => {});
+    }
+  }
+  /* Mon avatar Roblox à jour (badge, About me, contact) : demandé à Roblox à chaque visite.
+     Les images img/avatar*.png restent affichées si Roblox ne répond pas. */
+  {
+    const MY_ID = 1675753236, MY_NAME = "Noah_646467";
+    const thumb = async (kind, size, tries = 3) => {
+      const res = await fetch(`https://thumbnails.roproxy.com/v1/users/${kind}?userIds=${MY_ID}&size=${size}&format=Png&isCircular=false`);
+      const t = res.ok && ((await res.json()).data || [])[0];
+      if (t && t.state === "Completed" && t.imageUrl) return t.imageUrl;
+      // Juste après un changement d'avatar, Roblox met quelques secondes à générer l'image
+      if (t && t.state === "Pending" && tries > 1) { await new Promise(ok => setTimeout(ok, 3000)); return thumb(kind, size, tries - 1); }
+      throw new Error("Avatar unavailable");
+    };
+    // On attend que l'image soit chargée avant de remplacer l'ancienne
+    const preload = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(src); i.onerror = ko; i.src = src; });
+    const visitor = () => $("#badge").classList.contains("visitor");
+    thumb("avatar", "720x720").catch(() => fetchAvatar(MY_NAME).then(d => d.img)).then(preload)
+      .then(src => { DEFAULT_BADGE.img = src; if (!visitor()) badgeImg.src = src; }).catch(() => {});
+    thumb("avatar-bust", "420x420").then(preload)
+      .then(src => { DEFAULT_BADGE.bust = src; $$("[data-my-bust]").forEach(el => { el.src = src; }); if (!visitor()) $("#bm-av").src = src; }).catch(() => {});
   }
   UI.palette.add(() => [{ g: "Fun", label: "Put my avatar on the badge", hint: "Type your Roblox username", icon: "user-round", k: "roblox avatar badge username", run: () => { $("#badge-me").scrollIntoView({ behavior: "smooth" }); setTimeout(() => $("#bm-in").focus(), 500); } }]);
 

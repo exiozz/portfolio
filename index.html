@@ -309,15 +309,11 @@
       <div>
         <div class="kicker rv">Community</div>
         <h2 class="title rv" style="margin-top:16px">Your turn<br>to play</h2>
-        <p class="subtitle rv">Suggest what I should build next and vote for your favourites, or just leave a little message on the wall.</p>
-      </div>
-      <div class="a-tabs rv cm-tabs" role="tablist" aria-label="Community">
-        <button role="tab" aria-selected="true" data-cmtab="ideas"><i data-lucide="lightbulb"></i>Ideas wall</button>
-        <button role="tab" aria-selected="false" data-cmtab="guestbook"><i data-lucide="sticky-note"></i>Guestbook</button>
+        <p class="subtitle rv">Suggest what I should build next and vote for your favourites.</p>
       </div>
     </div>
 
-    <div class="cm-panel" id="cm-ideas" role="tabpanel">
+    <div class="cm-panel" id="cm-ideas">
       <div class="cm-grid">
         <div class="cm-side"><div id="idea-form-wrap"></div><p class="d-note"><i data-lucide="info" style="width:14px;height:14px;flex:none;margin-top:2px"></i>The most voted ideas get built first. Planned and done ideas are marked by Exiozz.</p></div>
         <div>
@@ -325,25 +321,6 @@
           <div class="idea-list" id="idea-list"><div class="cm-empty"><i data-lucide="loader"></i><span>Loading ideas…</span></div></div>
         </div>
       </div>
-    </div>
-
-    <div class="cm-panel" id="cm-guestbook" role="tabpanel" hidden>
-      <form class="gb-form" id="gb-form" novalidate>
-        <div class="gb-fields">
-          <label class="sr" for="gb-text">Your message</label>
-          <textarea id="gb-text" maxlength="140" placeholder="Say hi, share some love, or tell me what you're building…"></textarea>
-          <div class="gb-row" id="gb-name-wrap"><label class="sr" for="gb-name">Your name</label><input id="gb-name" maxlength="24" placeholder="Your name or Roblox username" autocomplete="nickname"></div>
-          <div class="gb-pick"><span class="qs-lbl">Emoji</span><div class="gb-emojis" id="gb-emojis" role="radiogroup" aria-label="Emoji"></div></div>
-          <div class="gb-pick"><span class="qs-lbl">Color</span><div class="gb-colors" id="gb-colors" role="radiogroup" aria-label="Note color"></div></div>
-          <div class="gb-foot"><span class="cm-hint" id="gb-as"></span><span class="cm-hint" id="gb-left">140</span><button class="btn btn-w"><i data-lucide="pin"></i>Place it on the board</button></div>
-        </div>
-        <div class="gb-side" aria-hidden="true"><span class="qs-lbl">Preview</span><figure class="note gb-prev c-sun" id="gb-preview"><span class="note-pin"></span><span class="note-e" id="gb-prev-e">👋</span><blockquote id="gb-prev-t">Your message…</blockquote><figcaption><b id="gb-prev-n">Visitor</b><span>just now</span></figcaption></figure></div>
-      </form>
-      <div class="cm-bar" style="margin-top:28px"><b class="cm-wall-t">The board</b><span class="mono cm-count" id="gb-count"></span></div>
-      <div class="gb-place" id="gb-place" hidden role="status"><span>📌 <b>Drag your post-it</b> anywhere on the board, then pin it</span><div class="btns"><button type="button" class="btn btn-o" data-gb-cancel>Cancel</button><button type="button" class="btn btn-w" data-gb-pin><i data-lucide="pin"></i>Pin it here</button></div></div>
-      <p class="gb-swipe" aria-hidden="true">← Swipe the board to see every post-it →</p>
-      <div class="gb-scroll" id="gb-scroll"><div class="gb-board" id="gb-wall"><div class="gb-empty"><span>📌</span><b>Loading the board…</b></div></div></div>
-      <p class="d-note gb-tip"><i data-lucide="move" style="width:14px;height:14px;flex:none;margin-top:2px"></i>Your own post-its stay movable: drag them, or select one and use the arrow keys.</p>
     </div>
   </div>
 </section>
@@ -671,43 +648,75 @@
   /* Projets : fenêtre de détails */
   const projects = SiteContent.projects;
   const renderProjects = () => {
-    $("#proj-grid").innerHTML = projects.map((p, i) => `<article class="pcard">
+    $("#proj-grid").innerHTML = projects.map((p, i) => `<article class="pcard" data-proj="${i}">
         <div class="pcard-img"><img src="${esc(SiteContent.imgSrc(p.img))}" alt="${esc(p.t)}" loading="lazy"><span class="pc-live" data-proj-live="${i}" hidden></span></div>
         <div class="pcard-body"><h3>${esc(p.t)}</h3><p>${esc(p.short || p.d)}</p>
-          <div class="pcard-foot"><span class="mono">${esc(p.status || "Completed")}</span><button class="details" data-proj="${i}">Details <i data-lucide="arrow-right"></i></button></div></div>
+          <div class="pcard-foot"><span class="mono">${esc(p.status || "Completed")}</span><button class="details">Details <i data-lucide="arrow-right"></i></button></div></div>
       </article>`).join("") + `<article class="pcard empty"><i data-lucide="plus"></i><h3>Your project could be next</h3><button class="btn btn-o" data-tab="pricing">See pricing</button></article>`;
     icons();
   };
   renderProjects();
-  // Joueurs et visites en direct sur les cartes projets
-  const liveCards = {};
+  // Joueurs et visites en direct, sur les cartes et dans la fiche ouverte (rangés par identifiant de jeu)
+  const liveGames = {};
   async function liveProjects() {
-    const ids = projects.map((p, i) => [p.universeId, i]).filter(([u]) => u);
+    const ids = [...new Set(projects.map(p => p.universeId).filter(Boolean))];
     if (!ids.length) return;
     try {
-      const d = (await (await fetch(`https://games.roproxy.com/v1/games?universeIds=${ids.map(([u]) => u).join(",")}`)).json()).data || [];
-      d.forEach(g => {
-        const hit = ids.find(([u]) => u === g.id); if (!hit) return;
-        liveCards[hit[1]] = g;
-        const el = $(`[data-proj-live="${hit[1]}"]`);
-        if (el) { el.hidden = false; el.innerHTML = `<span class="live">${fmtN(g.playing)} playing</span><span>${fmtN(g.visits)} visits</span>`; }
+      const d = (await (await fetch(`https://games.roproxy.com/v1/games?universeIds=${ids.join(",")}`)).json()).data || [];
+      d.forEach(g => { liveGames[g.id] = g; });
+      projects.forEach((p, i) => {
+        const g = liveGames[p.universeId], el = $(`[data-proj-live="${i}"]`);
+        if (g && el) { el.hidden = false; el.innerHTML = `<span class="live">${fmtN(g.playing)} playing</span><span>${fmtN(g.visits)} visits</span>`; }
       });
+      paintGame();
     } catch (e) { /* miroir indisponible */ }
   }
-  liveProjects(); setInterval(liveProjects, 60000);
   const modal = $("#modal");
+  // Fiche d'un projet : photos, chiffres en direct, description, lien vers mes créations
+  let openProj = null;
+  const gameShots = {};
+  const loadShots = async id => {
+    if (gameShots[id]) return gameShots[id];
+    const r = await fetch(`https://thumbnails.roproxy.com/v1/games/multiget/thumbnails?universeIds=${id}&countPerUniverse=10&defaults=true&size=768x432&format=Png&isCircular=false`);
+    const d = r.ok && ((await r.json()).data || [])[0];
+    const urls = ((d && d.thumbnails) || []).filter(t => t.state === "Completed" && t.imageUrl).map(t => t.imageUrl);
+    if (urls.length) gameShots[id] = urls;
+    return urls;
+  };
+  const paintShots = () => {
+    const box = $("#pj-thumbs"); if (!box || !openProj) return;
+    const all = [...new Set([openProj.img, ...(openProj.shots || []), ...(gameShots[openProj.universeId] || [])])];
+    const now = $("#pj-main").getAttribute("src");
+    box.innerHTML = all.length > 1 ? all.map((f, i) => { const u = SiteContent.imgSrc(f); return `<button type="button" data-shot="${esc(u)}" aria-pressed="${u === now}" aria-label="Photo ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`; }).join("") : "";
+  };
+  const paintGame = () => {
+    const box = $("#pj-live"); if (!box || !openProj) return;
+    const g = liveGames[openProj.universeId]; if (!g) return;
+    box.innerHTML = `<div class="a-stats pj-stats"><div><b>${fmtN(g.playing || 0)}</b><span class="live">Playing now</span></div><div><b>${fmtN(g.maxPlayers || 0)}</b><span>Max per server</span></div><div><b>${fmtN(g.visits || 0)}</b><span>Visits</span></div><div><b>${fmtN(g.favoritedCount || 0)}</b><span>Favourites</span></div></div>`;
+    if (g.rootPlaceId) { const play = $("#pj-play"); play.hidden = false; play.href = `https://www.roblox.com/games/${+g.rootPlaceId}`; }
+  };
   document.addEventListener("click", e => {
+    const shot = e.target.closest("[data-shot]");
+    if (shot) { $("#pj-main").src = shot.dataset.shot; $$("#pj-thumbs [data-shot]").forEach(x => x.setAttribute("aria-pressed", x === shot)); return; }
+    const mine = e.target.closest("[data-proj-pack]");
+    if (mine) { closeModal(); packIdx = +mine.dataset.projPack; renderPack(); showTab("photos"); $("#portfolio").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; }
     const b = e.target.closest("[data-proj]"); if (!b) return;
-    const p = projects[+b.dataset.proj];
-    $("#modal-in").className = "modal-in";
-    const g = liveCards[+b.dataset.proj];
-    $("#modal-in").innerHTML = `<img src="${esc(SiteContent.imgSrc(p.img))}" alt="${esc(p.t)}"><div><span class="kicker">Project · ${esc(p.status || "Completed")}</span><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p>
-      ${g ? `<div class="a-stats" style="margin-bottom:20px"><div><b>${fmtN(g.playing)}</b><span>Playing now</span></div><div><b>${fmtN(g.visits)}</b><span>Visits</span></div><div><b>${fmtN(g.favoritedCount || 0)}</b><span>Favourites</span></div></div>` : ""}
-      <div class="kicker" style="margin-bottom:12px">Technologies</div><div class="tags">${(p.tech || []).map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div>
-      <a href="#contact" class="btn btn-w" id="modal-cta">Similar project? Contact me</a></div>`;
+    const p = openProj = projects[+b.dataset.proj];
+    const pk = p.pack ? packs.findIndex(x => x.name === p.pack) : -1;
+    $("#modal-in").className = "modal-in pj-in";
+    $("#modal-in").innerHTML = `<div class="pj-media"><img class="pj-main" id="pj-main" src="${esc(SiteContent.imgSrc(p.img))}" alt="${esc(p.t)}"><div class="pj-thumbs" id="pj-thumbs"></div></div>
+      <div><span class="kicker">Project · ${esc(p.status || "Completed")}</span><h3>${esc(p.t)}</h3><p class="pj-desc">${esc(p.d || p.short)}</p>
+      <div id="pj-live"></div>
+      ${(p.tech || []).length ? `<div class="kicker" style="margin-bottom:12px">Technologies</div><div class="tags">${p.tech.map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div>` : ""}
+      <div class="pj-btns">${pk >= 0 ? `<button class="btn btn-w" data-proj-pack="${pk}"><i data-lucide="images"></i>My creations for this game (${packs[pk].imgs.length})</button>` : ""}
+        <a class="btn btn-o" id="pj-play" target="_blank" rel="noopener" hidden><i data-lucide="gamepad-2"></i>Play on Roblox</a>
+        <a href="#contact" class="btn ${pk >= 0 ? "btn-o" : "btn-w"}" id="modal-cta">Similar project? Contact me</a></div></div>`;
     modal.classList.add("open"); icons();
+    paintShots(); paintGame();
+    if (p.universeId) { liveProjects(); loadShots(p.universeId).then(() => { if (openProj === p) paintShots(); }).catch(() => {}); }
     $("#modal-cta").addEventListener("click", () => modal.classList.remove("open"));
   });
+  liveProjects(); setInterval(liveProjects, 30000);
   const closeModal = () => modal.classList.remove("open");
   $("#modal-close").addEventListener("click", closeModal);
   modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });

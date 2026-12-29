@@ -368,7 +368,7 @@
   addEventListener("keydown", e => { if (e.key === "Escape" && !news.hidden) closeNews(); });
   providers.push(() => [{ g: "Actions", label: "What's new", hint: CHANGELOG[0].title, icon: "bell", k: "news updates changelog", run: openNews, top: true }]);
 
-  /* ---------- Identifiant anonyme du navigateur (réactions, livre d'or, compteur en direct) ---------- */
+  /* ---------- Identifiant anonyme du navigateur (compteur en direct) ---------- */
   const CID_KEY = "exiozz-cid";
   const cid = (() => {
     try { let v = localStorage.getItem(CID_KEY); if (!v || !/^[a-z0-9-]{16,64}$/i.test(v)) { v = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)); localStorage.setItem(CID_KEY, v); } return v; }

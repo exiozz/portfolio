@@ -19,8 +19,9 @@
       "3d": [["3D model", "A prop, object or character, textured and ready to use.", 10, "depending on complexity", ["Modeling & texturing", "Export in your format", "2 revisions"]]]
     },
     // universeId : identifiant Roblox du jeu pour les joueurs en direct (vide = rien n'est affiché)
+    // shots : photos du jeu ; pack : nom du pack de l'onglet Photos qui montre tes créations pour ce jeu
     projects: [
-      { id: "bomb-duels", t: "Bomb Duels", img: "img/bomb-duels.jpg", d: "Roblox arena game with a smooth movement system, built for fast-paced duels.", short: "Roblox arena game with a smooth movement system.", tech: ["Lua", "Movement system", "Arena"], status: "Completed", universeId: null }
+      { id: "bomb-duels", t: "Bomb Duels", img: "img/bomb-duels.jpg", d: "Roblox arena game with a smooth movement system, built for fast-paced duels.", short: "Roblox arena game with a smooth movement system.", tech: ["Lua", "Movement system", "Arena"], status: "Completed", universeId: null, shots: [1, 2, 3, 4, 5].map(i => `img/bomb-duels-${i}.webp`), pack: "" }
     ],
     // Photos : une entrée par pack ; id = l'asset du shop lié
     packs: [
@@ -52,6 +53,8 @@
   };
   const apply = (server, quiet) => {
     ["plans", "projects", "packs", "people"].forEach(k => fill(DATA[k], server && server[k] ? server[k] : DEFAULTS[k]));
+    // Projet enregistré avant l'ajout des photos : il garde celles par défaut
+    DATA.projects.forEach(p => { if (!p.shots) p.shots = clone((DEFAULTS.projects.find(d => d.id === p.id) || {}).shots || []); });
     if (!quiet) document.dispatchEvent(new CustomEvent("contentchange"));
   };
   apply(store.get(), true);

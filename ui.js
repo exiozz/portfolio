@@ -861,8 +861,8 @@
   const SC = () => window.SiteContent;
   const deep = v => JSON.parse(JSON.stringify(v));
   const saveSection = async (section, value, msg) => {
-    await api("/api/admin/content", { method: "POST", body: JSON.stringify({ section, value }) });
-    await SC().reload(); toast(msg || "Saved · live on the site");
+    const r = await api("/api/admin/content", { method: "POST", body: JSON.stringify({ section, value }) });
+    await SC().reload(); toast(msg || "Saved · live on the site"); return r;
   };
   const resetSection = async (section, label) => {
     if (!confirm(`Restore the original ${label}? Your changes on this part are removed.`)) return false;
@@ -921,16 +921,32 @@
         <div class="a-grid3">
           <label class="a-lbl">Status <select name="status" class="a-select">${["Completed", "In progress", "Released", "Commission"].map(x => `<option${x === (p.status || "Completed") ? " selected" : ""}>${x}</option>`).join("")}</select></label>
           <label class="a-lbl">Technologies <input name="tech" maxlength="140" value="${esc((p.tech || []).join(", "))}" placeholder="Lua, UI, DataStore"></label>
-          <label class="a-lbl">Roblox universe ID <input name="universeId" inputmode="numeric" maxlength="15" value="${esc(p.universeId || "")}" placeholder="optional"></label>
+          <label class="a-lbl">Roblox game link <input name="universeId" maxlength="300" value="${esc(p.universeId || "")}" placeholder="roblox.com/games/…"></label>
         </div>
+        <p class="d-note" style="margin:0">Paste the game's link to show live players, max players, visits and its Roblox photos. It is then saved as the game's universe ID.</p>
+        <label class="a-lbl">My creations for this game <select name="pack" class="a-select"><option value="">None (no button)</option>${SC().packs.map(k => `<option value="${esc(k.name)}"${k.name === p.pack ? " selected" : ""}>${esc(k.name)}</option>`).join("")}</select><span class="a-hint">A pack from the Photos tab. Create it there first.</span></label>
         <div class="a-lbl">Image <span class="a-hint">Shown on the card and in the details window.</span></div>
         <div class="a-imgs">${p.img ? `<div class="a-img cover"><img src="${esc(SC().imgSrc(p.img))}" alt=""></div>` : ""}
           <label class="a-img add"><input type="file" accept="image/png,image/jpeg,image/webp" id="proj-img" class="sr"><i data-lucide="image-plus"></i><span>${p.img ? "Replace image" : "Add an image"}</span></label></div>
+        <div class="a-lbl">Game photos <span class="a-hint">Up to 12, on top of the ones found on Roblox.</span></div>
+        <div class="a-imgs">${(p.shots || []).map((f, i) => `<div class="a-img"><img src="${esc(SC().imgSrc(f))}" alt=""><div class="a-img-acts"><button type="button" data-pshot-left="${i}" aria-label="Move left"${i ? "" : " disabled"}>←</button><button type="button" data-pshot-del="${i}" aria-label="Remove photo">×</button></div></div>`).join("")}
+          ${(p.shots || []).length < 12 ? `<label class="a-img add"><input type="file" accept="image/png,image/jpeg,image/webp" multiple id="proj-shots" class="sr"><i data-lucide="image-plus"></i><span>Add photos</span></label>` : ""}</div>
         <button class="btn btn-w wide"><i data-lucide="save"></i>${p._i === undefined ? "Add project" : "Save project"}</button>
       </form>`;
     icons();
   }
-  const projFromForm = f => { const v = n => f.elements.namedItem(n).value.trim(); return { ...projEdit, t: v("t"), short: v("short"), d: v("d"), status: v("status"), tech: v("tech").split(",").map(x => x.trim()).filter(Boolean), universeId: v("universeId") || null }; };
+  const projFromForm = f => { const v = n => f.elements.namedItem(n).value.trim(); return { ...projEdit, t: v("t"), short: v("short"), d: v("d"), status: v("status"), tech: v("tech").split(",").map(x => x.trim()).filter(Boolean), universeId: v("universeId") || null, pack: v("pack") }; };
+  // Lien du jeu (roblox.com/games/123/…) → identifiant d'univers, celui que demande l'API des joueurs en direct
+  const toUniverse = async raw => {
+    const v = String(raw || "").trim();
+    if (!v || /^\d{1,15}$/.test(v)) return v || null;
+    const place = (/roblox\.com\/(?:[a-z-]+\/)?games\/(\d+)/i.exec(v) || [])[1];
+    if (!place) throw new Error("Paste a link like roblox.com/games/123456");
+    let id = null;
+    try { const r = await fetch(`https://apis.roproxy.com/universes/v1/places/${place}/universe`); id = r.ok && (await r.json()).universeId; } catch (e) {}
+    if (!id) throw new Error("Couldn't find this game on Roblox, check the link or try again");
+    return id;
+  };
   const saveProjects = async (list, msg) => saveSection("projects", list.map(({ _i, ...p }) => p), msg);
 
   /* Personnes : collaborateurs, contributeurs, donateurs, meilleurs acheteurs (onglet People de l'accueil) */
@@ -1059,7 +1075,22 @@
     const il = e.target.closest("[data-pimg-left]"); if (il) { syncPack(); const g = packEdit.imgs, i = +il.dataset.pimgLeft; [g[i - 1], g[i]] = [g[i], g[i - 1]]; renderPhotosAdmin(); return; }
     const idl = e.target.closest("[data-pimg-del]"); if (idl) { syncPack(); packEdit.imgs.splice(+idl.dataset.pimgDel, 1); renderPhotosAdmin(); return; }
   });
+  document.addEventListener("click", e => {
+    const l = e.target.closest("[data-pshot-left]"), d = e.target.closest("[data-pshot-del]"); if (!l && !d) return;
+    Object.assign(projEdit, projFromForm($("#proj-form")));
+    const s = projEdit.shots;
+    if (l) { const i = +l.dataset.pshotLeft; [s[i - 1], s[i]] = [s[i], s[i - 1]]; } else s.splice(+d.dataset.pshotDel, 1);
+    renderProjectsAdmin();
+  });
   document.addEventListener("change", async e => {
+    if (e.target.id === "proj-shots" && e.target.files.length) {
+      Object.assign(projEdit, projFromForm($("#proj-form")));
+      const s = projEdit.shots || (projEdit.shots = []), files = [...e.target.files].slice(0, 12 - s.length);
+      const add = e.target.closest(".a-img"), btn = $("#proj-form .btn-w"); add.classList.add("busy"); btn.disabled = true; add.querySelector("span").textContent = `Uploading ${files.length}…`;
+      for (const f of files) { try { s.push(await uploadImg(f)); } catch (err) { toast(err.message); } }
+      if ($("#proj-form") && projEdit) Object.assign(projEdit, projFromForm($("#proj-form")));
+      renderProjectsAdmin();
+    }
     if (e.target.id === "proj-img" && e.target.files[0]) {
       Object.assign(projEdit, projFromForm($("#proj-form")));
       const add = e.target.closest(".a-img"); add.classList.add("busy"); add.querySelector("span").textContent = "Uploading…";
@@ -1079,9 +1110,15 @@
       const p = projFromForm(e.target);
       if (!p.t) { toast("Give the project a title"); return; }
       if (!p.img) { toast("Add an image"); return; }
-      const l = deep(SC().projects); if (p._i === undefined) l.push(p); else l[p._i] = p;
       const btn = e.target.querySelector(".btn-w"); btn.disabled = true;
-      try { await saveProjects(l, p._i === undefined ? "Project added" : "Project saved"); projEdit = null; renderProjectsAdmin(); } catch (err) { toast(err.message); btn.disabled = false; }
+      try {
+        p.universeId = await toUniverse(p.universeId);
+        const l = deep(SC().projects); if (p._i === undefined) l.push(p); else l[p._i] = p;
+        const r = await saveProjects(l, p._i === undefined ? "Project added" : "Project saved");
+        // Ancienne version du serveur : elle ignore les photos et le pack
+        if (r && Array.isArray(r.value) && r.value.some(x => !x.shots)) toast("Saved, but game photos and creations need the new worker.js on Cloudflare");
+        projEdit = null; renderProjectsAdmin();
+      } catch (err) { toast(err.message); btn.disabled = false; }
     }
     if (e.target.id === "pack-form") {
       e.preventDefault(); syncPack();
@@ -1089,16 +1126,21 @@
       if (!packEdit.imgs.length) { toast("Add at least one photo"); return; }
       const l = deep(SC().packs); if (packEdit._i === undefined) l.push(packEdit); else l[packEdit._i] = packEdit;
       const btn = e.target.querySelector(".btn-w"); btn.disabled = true;
-      try { await savePacks(l, packEdit._i === undefined ? "Pack added" : "Pack saved"); packEdit = null; renderPhotosAdmin(); } catch (err) { toast(err.message); btn.disabled = false; }
+      const old = packEdit._i === undefined ? null : SC().packs[packEdit._i].name, name = packEdit.name;
+      try {
+        await savePacks(l, packEdit._i === undefined ? "Pack added" : "Pack saved");
+        // Pack renommé : les projets qui l'utilisent suivent
+        if (old && old !== name && SC().projects.some(p => p.pack === old)) await saveProjects(deep(SC().projects).map(p => p.pack === old ? { ...p, pack: name } : p), "Pack saved");
+        packEdit = null; renderPhotosAdmin(); } catch (err) { toast(err.message); btn.disabled = false; }
     }
   });
 
-  /* Modération : avis, idées, livre d'or */
+  /* Modération : avis, idées */
   let modTab = "reviews";
   const agoShort = ts => { const m = Math.round((Date.now() - ts) / 6e4); return m < 60 ? `${Math.max(1, m)} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
   async function renderModeration() {
     const box = $("#a-mod"); if (!box) return;
-    const sub = `<div class="a-modtabs" role="tablist">${[["reviews", "Reviews"], ["ideas", "Idea wall"], ["guestbook", "Guestbook"]].map(([k, l]) => `<button role="tab" aria-selected="${k === modTab}" data-mod="${k}">${l}</button>`).join("")}</div>`;
+    const sub = `<div class="a-modtabs" role="tablist">${[["reviews", "Reviews"], ["ideas", "Idea wall"]].map(([k, l]) => `<button role="tab" aria-selected="${k === modTab}" data-mod="${k}">${l}</button>`).join("")}</div>`;
     box.innerHTML = sub + `<div id="a-modlist"></div>`; loading($("#a-modlist"));
     const get = async p => { const r = await fetch(API + p, { headers: user ? { Authorization: "Bearer " + user.token } : {} }); return r.ok ? r.json() : []; };
     try {
@@ -1106,10 +1148,8 @@
       if (modTab === "reviews") {
         const l = await get("/api/reviews"); const ar = $("#a-rev"); if (ar) ar.textContent = l.length;
         rows = l.map(r => ({ del: `reviews|${r.discordId}`, title: `${"★".repeat(r.rating)} ${r.name || "?"}`, text: r.text, meta: `${r.country ? r.country + " · " : ""}${r.likes || 0} like${r.likes === 1 ? "" : "s"} · ${agoShort(r.timestamp)} ago` }));
-      } else if (modTab === "ideas") {
-        rows = (await get("/api/ideas")).map(i => ({ del: `ideas|${i.id}`, title: i.title, text: i.text, meta: `${i.author || "?"} · ${i.votes} vote${i.votes === 1 ? "" : "s"} · ${i.status} · ${agoShort(i.timestamp)} ago` }));
       } else {
-        rows = (await get("/api/guestbook")).map(n => ({ del: `guestbook|${n.id}`, title: `${n.emoji} ${n.name}${n.verified ? " ✓" : ""}`, text: n.text, meta: `${agoShort(n.timestamp)} ago` }));
+        rows = (await get("/api/ideas")).map(i => ({ del: `ideas|${i.id}`, title: i.title, text: i.text, meta: `${i.author || "?"} · ${i.votes} vote${i.votes === 1 ? "" : "s"} · ${i.status} · ${agoShort(i.timestamp)} ago` }));
       }
       $("#a-modlist").innerHTML = rows.length ? `<div class="a-list">${rows.map(r => `<div class="a-item a-mod"><div><b>${esc(r.title)}</b>${r.text ? `<p>${esc(r.text)}</p>` : ""}<span>${esc(r.meta)}</span></div><button class="c-rm" data-mod-del="${esc(r.del)}" aria-label="Delete"><i data-lucide="trash-2"></i></button></div>`).join("")}</div>`
         : `<div class="d-empty" style="padding:28px"><i data-lucide="inbox"></i><b>Nothing here</b></div>`;

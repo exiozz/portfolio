@@ -8,7 +8,7 @@
  *    envoyés au client en un clic depuis une commande
  *  - Avis clients, notes des assets, liste d'envies, disponibilités
  *  - Activité récente anonyme, avatar Roblox pour le badge de l'accueil
- *  - Communauté : mur d'idées, réactions, compteur en direct, livre d'or
+ *  - Communauté : mur d'idées, réactions, compteur en direct
  *  - Codes promo, catalogue du shop, tarifs, projets et photos gérés depuis l'espace admin
  *  - Récupération automatique des avis et commandes de l'ancien serveur
  *
@@ -848,10 +848,9 @@ async function route(request, env, ctx) {
   }
 
   /* ============================== Communauté ============================== */
-  // Identifiant anonyme d'un navigateur (pour les réactions, le livre d'or et le compteur en direct) :
+  // Identifiant anonyme d'un navigateur (pour les réactions et le compteur en direct) :
   // on ne garde qu'une empreinte signée, jamais l'identifiant lui-même.
   const anonId = async (raw) => { const v = String(raw || ''); if (!/^[a-z0-9-]{16,64}$/i.test(v)) throw new HttpError(400, 'Identifiant invalide.'); return (await hmac(env, 'anon:' + v)).slice(0, 22); };
-  const ipKey = async () => (await hmac(env, 'ip:' + (request.headers.get('CF-Connecting-IP') || 'x'))).slice(0, 22);
   const optUser = async () => { try { return await auth(env, request); } catch (e) { return null; } };
 
   /* --- Mur d'idées : proposer (connecté), voter (connecté), l'admin marque « prévue » ou « faite » --- */
@@ -945,63 +944,6 @@ async function route(request, env, ctx) {
       return all;
     });
     return json(out);
-  }
-
-  /* --- Livre d'or : un petit mot ou un emoji, sans être client --- */
-  const GB_EMOJIS = ['👋', '🔥', '❤️', '🎮', '🧱', '⭐', '🚀', '😎'];
-  const GB_COLORS = ['sun', 'mint', 'sky', 'rose', 'lilac', 'peach'];
-  // Position sur le tableau, en % (0 à 100) : le post-it se place où on veut
-  const pos = (v) => (Number.isFinite(+v) ? Math.max(0, Math.min(100, Math.round(+v * 10) / 10)) : null);
-  if (path === '/api/guestbook' && method === 'GET') {
-    // ?cid= (facultatif) : indique les post-its de ce navigateur, qu'il peut déplacer
-    const raw = url.searchParams.get('cid'); const me = raw ? await anonId(raw).catch(() => null) : null;
-    const user = await optUser();
-    return json((await getVal(env, 'guestbook', [])).map(({ ip, cid, ...e }) => ({ ...e, mine: (!!me && cid === me) || (!!user && (user.isAdmin || e.discordId === user.id)) })));
-  }
-  if ((m = /^\/api\/guestbook\/([^/]+)$/.exec(path)) && method === 'PATCH') {
-    const b = await readJson(request);
-    const user = await optUser();
-    const me = b.cid ? await anonId(b.cid).catch(() => null) : null;
-    const x = pos(b.x), y = pos(b.y);
-    if (x === null || y === null) throw new HttpError(400, 'Position invalide.');
-    let found = false;
-    await updateVal(env, 'guestbook', [], (list) => {
-      const e = list.find((n) => n.id === decodeURIComponent(m[1])); if (!e) return list;
-      const allowed = (me && e.cid === me) || (user && (user.isAdmin || e.discordId === user.id));
-      if (!allowed) throw new HttpError(403, 'Tu ne peux déplacer que ton post-it.');
-      e.x = x; e.y = y; found = true; return list;
-    });
-    if (!found) throw new HttpError(404, 'Message introuvable.');
-    return json({ ok: true, x, y });
-  }
-  if (path === '/api/guestbook' && method === 'POST') {
-    const b = await readJson(request);
-    const user = await optUser();
-    const me = await anonId(b.cid), ip = await ipKey();
-    const emoji = GB_EMOJIS.includes(b.emoji) ? b.emoji : '👋', color = GB_COLORS.includes(b.color) ? b.color : 'sun';
-    const text = clampStr(b.text, 140).replace(/\s+/g, ' ').trim();
-    const name = user ? user.name : clampStr(b.name, 24).replace(/\s+/g, ' ').trim() || 'Visitor';
-    if (/https?:\/\/|www\.|discord\.gg|\.(com|net|gg|io|xyz)\b/i.test(text + ' ' + name)) throw new HttpError(400, 'Les liens ne sont pas autorisés.');
-    const now = Date.now();
-    let entry = null;
-    await updateVal(env, 'guestbook', [], (list) => {
-      if (!(user && user.isAdmin) && list.some((e) => (e.ip === ip || e.cid === me) && now - e.timestamp < 5 * 60e3)) throw new HttpError(429, 'Doucement ! Un message toutes les 5 minutes.');
-      entry = { id: newId(), name, text, emoji, color, verified: !!user, avatar: user ? user.avatar || '' : '', discordId: user ? user.id : undefined, x: pos(b.x) ?? undefined, y: pos(b.y) ?? undefined, ip, cid: me, timestamp: now };
-      return [entry, ...list].slice(0, 150);
-    });
-    const { ip: _i, cid: _c, ...pub } = entry;
-    return json({ ok: true, entry: { ...pub, mine: true } });
-  }
-  if ((m = /^\/api\/guestbook\/([^/]+)$/.exec(path)) && method === 'DELETE') {
-    const user = await auth(env, request);
-    let found = false;
-    await updateVal(env, 'guestbook', [], (list) => list.filter((e) => {
-      if (e.id !== decodeURIComponent(m[1])) return true;
-      if (!user.isAdmin && e.discordId !== user.id) throw new HttpError(403, 'Accès refusé.');
-      found = true; return false;
-    }));
-    if (!found) throw new HttpError(404, 'Message introuvable.');
-    return json({ ok: true });
   }
 
   /* ============================== Codes promo (créés depuis l'espace admin) ============================== */
@@ -1149,7 +1091,8 @@ async function route(request, env, ctx) {
       const uid = String((pr && pr.universeId) || '').trim();
       return { id: clampStr(pr.id, 60).toLowerCase().replace(/[^a-z0-9-]/g, '') || t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), t, img,
         short: clampStr(pr.short, 160).trim(), d: clampStr(pr.d, 600).trim(), status: clampStr(pr.status, 30).trim() || 'Completed',
-        tech: (Array.isArray(pr.tech) ? pr.tech : []).map((x) => clampStr(x, 30).trim()).filter(Boolean).slice(0, 8), universeId: /^\d{1,15}$/.test(uid) ? +uid : null };
+        tech: (Array.isArray(pr.tech) ? pr.tech : []).map((x) => clampStr(x, 30).trim()).filter(Boolean).slice(0, 8), universeId: /^\d{1,15}$/.test(uid) ? +uid : null,
+        shots: (Array.isArray(pr.shots) ? pr.shots : []).map(anyImg).filter(Boolean).slice(0, 12), pack: clampStr(pr.pack, 80).trim() };
     }),
     people: (v) => (Array.isArray(v) ? v : []).slice(0, 120).map((pp) => {
       const name = clampStr(pp && pp.name, 60).trim();

@@ -171,7 +171,7 @@
         </div>
       </div>
       <a class="portrait rv" href="https://www.roblox.com/users/1675753236/profile" aria-label="My Roblox profile">
-        <img src="img/avatar-bust.png" alt="Exiozz's Roblox avatar">
+        <img src="img/avatar-bust.png" alt="Exiozz's Roblox avatar" data-my-bust>
       </a>
     </div>
     <div class="stats">
@@ -355,7 +355,7 @@
       <h2 class="title rv" style="margin-top:16px">Frequently<br>asked</h2>
       <p class="subtitle rv">Everything people ask me before starting a project or buying an asset.</p>
       <div class="ask rv">
-        <img src="img/avatar-bust.png" alt="" class="ask-av">
+        <img src="img/avatar-bust.png" alt="" class="ask-av" data-my-bust>
         <div><b>Another question?</b><span>Message me directly, I'll answer on Discord or by email.</span></div>
         <div class="btns" style="margin-top:4px">
           <a class="btn btn-w" href="https://discord.gg/rGcdngHsCe"><i data-lucide="message-circle"></i>Discord</a>
@@ -1383,7 +1383,7 @@
   /* Badge perso : l'avatar Roblox du visiteur prend la place du mien */
   const BADGE_KEY = "exiozz-badge";
   const badgeImg = $("#badge .badge-photo img"), badgeName = $("#badge .badge-name"), badgeRole = $("#badge .badge-role");
-  const DEFAULT_BADGE = { img: badgeImg.getAttribute("src"), name: badgeName.textContent, role: badgeRole.innerHTML };
+  const DEFAULT_BADGE = { img: badgeImg.getAttribute("src"), bust: "img/avatar-bust.png", name: badgeName.textContent, role: badgeRole.innerHTML };
   const fetchAvatar = async u => {
     try { const r = await fetch(`${UI.Account.API}/api/roblox-avatar?u=${encodeURIComponent(u)}`); const d = await r.json().catch(() => ({})); if (r.ok) return d; if (r.status === 404 || r.status === 400) throw new Error(d.error ? "No Roblox player with this username" : "Not found"); } catch (e) { if (/Roblox player|Not found/.test(e.message)) throw e; }
     // Repli : miroir public de l'API Roblox
@@ -1395,7 +1395,7 @@
   };
   const setBadge = (d, kick) => {
     if (d) { badgeImg.src = d.img; badgeName.textContent = d.displayName; badgeRole.textContent = "@" + d.name; $("#bm-av").src = d.img; $("#bm-in").value = d.name; }
-    else { badgeImg.src = DEFAULT_BADGE.img; badgeName.textContent = DEFAULT_BADGE.name; badgeRole.innerHTML = DEFAULT_BADGE.role; $("#bm-av").src = "img/avatar-bust.png"; $("#bm-in").value = ""; }
+    else { badgeImg.src = DEFAULT_BADGE.img; badgeName.textContent = DEFAULT_BADGE.name; badgeRole.innerHTML = DEFAULT_BADGE.role; $("#bm-av").src = DEFAULT_BADGE.bust; $("#bm-in").value = ""; }
     $("#badge").classList.toggle("visitor", !!d); $("#bm-acts").hidden = !d;
     if (kick) kickBadge();
   };
@@ -1425,7 +1425,32 @@
     const shared = new URLSearchParams(location.search).get("badge");
     let saved = null; try { saved = JSON.parse(localStorage.getItem(BADGE_KEY) || "null"); } catch (e) {}
     if (shared && /^[A-Za-z0-9_]{3,20}$/.test(shared)) fetchAvatar(shared).then(d => { setBadge(d); $("#bm-acts").hidden = true; toast(`${d.displayName} put their avatar on the badge · try yours at the bottom of the page`); }).catch(() => {});
-    else if (saved && saved.img) setBadge(saved);
+    else if (saved && saved.img) {
+      setBadge(saved);
+      // L'avatar a pu changer depuis l'enregistrement : on le rafraîchit, sauf si le badge a été modifié entre-temps
+      const before = localStorage.getItem(BADGE_KEY);
+      fetchAvatar(saved.name).then(d => { if (localStorage.getItem(BADGE_KEY) !== before) return; localStorage.setItem(BADGE_KEY, JSON.stringify(d)); setBadge(d); }).catch(() => {});
+    }
+  }
+  /* Mon avatar Roblox à jour (badge, About me, contact) : demandé à Roblox à chaque visite.
+     Les images img/avatar*.png restent affichées si Roblox ne répond pas. */
+  {
+    const MY_ID = 1675753236, MY_NAME = "Noah_646467";
+    const thumb = async (kind, size, tries = 3) => {
+      const res = await fetch(`https://thumbnails.roproxy.com/v1/users/${kind}?userIds=${MY_ID}&size=${size}&format=Png&isCircular=false`);
+      const t = res.ok && ((await res.json()).data || [])[0];
+      if (t && t.state === "Completed" && t.imageUrl) return t.imageUrl;
+      // Juste après un changement d'avatar, Roblox met quelques secondes à générer l'image
+      if (t && t.state === "Pending" && tries > 1) { await new Promise(ok => setTimeout(ok, 3000)); return thumb(kind, size, tries - 1); }
+      throw new Error("Avatar unavailable");
+    };
+    // On attend que l'image soit chargée avant de remplacer l'ancienne
+    const preload = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(src); i.onerror = ko; i.src = src; });
+    const visitor = () => $("#badge").classList.contains("visitor");
+    thumb("avatar", "720x720").catch(() => fetchAvatar(MY_NAME).then(d => d.img)).then(preload)
+      .then(src => { DEFAULT_BADGE.img = src; if (!visitor()) badgeImg.src = src; }).catch(() => {});
+    thumb("avatar-bust", "420x420").then(preload)
+      .then(src => { DEFAULT_BADGE.bust = src; $$("[data-my-bust]").forEach(el => { el.src = src; }); if (!visitor()) $("#bm-av").src = src; }).catch(() => {});
   }
   UI.palette.add(() => [{ g: "Fun", label: "Put my avatar on the badge", hint: "Type your Roblox username", icon: "user-round", k: "roblox avatar badge username", run: () => { $("#badge-me").scrollIntoView({ behavior: "smooth" }); setTimeout(() => $("#bm-in").focus(), 500); } }]);
 

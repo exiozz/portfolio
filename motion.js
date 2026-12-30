@@ -1,7 +1,7 @@
 /*
  * Exiozz — animations partagées par index.html et shop.html.
  * Titres révélés mot à mot, images dévoilées au scroll, fenêtres ajustées à l'écran,
- * barre de progression, parallaxe, défilement fluide, bandeau et texte liés au scroll.
+ * barre de progression, parallaxe, défilement fluide, texte lié au scroll.
  * Tout est coupé si le visiteur a demandé « moins d'animations » dans son système.
  */
 (() => {
@@ -123,36 +123,6 @@
       goal = Math.max(0, Math.min(root.scrollHeight - innerHeight, goal + dy));
     }, { passive: false });
     ["pointerdown", "keydown", "touchstart"].forEach(t => addEventListener(t, stop, { passive: true }));
-  }
-
-  /* Bandeau de texte : avance tout seul, plus vite et dans le sens du scroll */
-  const band = document.querySelector(".band");
-  if (band) {
-    const rows = [...band.querySelectorAll("[data-band]")].map(el => {
-      const set = el.firstElementChild;
-      for (let i = 0; i < 3; i++) el.appendChild(set.cloneNode(true));
-      return { el, set, dir: +el.dataset.band, x: 0, w: set.offsetWidth };
-    });
-    const measure = () => rows.forEach(r => { r.w = r.set.offsetWidth; });
-    addEventListener("resize", measure);
-    if (document.fonts) document.fonts.ready.then(measure);
-    let id = 0, last = 0, lastY = scrollY, speed = 0, way = 1;
-    const run = now => {
-      id = requestAnimationFrame(run);
-      const dt = Math.min(50, now - last) / 1000; last = now;
-      const v = dt ? (scrollY - lastY) / dt : 0; lastY = scrollY;
-      speed += (Math.max(-2600, Math.min(2600, v)) - speed) * .09;
-      if (Math.abs(speed) > 30) way = Math.sign(speed);
-      rows.forEach(r => {
-        r.x += r.dir * (way * 38 + speed * .32) * dt;
-        if (r.w) r.x = ((r.x % r.w) - r.w) % r.w;
-        r.el.style.transform = `translate3d(${r.x.toFixed(1)}px, 0, 0) skewX(${(-speed * .0028).toFixed(2)}deg)`;
-      });
-    };
-    new IntersectionObserver(es => {
-      cancelAnimationFrame(id);
-      if (es[es.length - 1].isIntersecting) { last = performance.now(); lastY = scrollY; id = requestAnimationFrame(run); }
-    }).observe(band);
   }
 
   /* Texte qui s'éclaire mot à mot pendant qu'on descend */

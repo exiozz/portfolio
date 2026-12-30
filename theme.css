@@ -1493,14 +1493,7 @@ html.motion .pop:not(.popped) { opacity: 0; transform: translateY(28px) scale(.9
 @keyframes hero-out { to { opacity: .2; transform: translateY(-80px) scale(.95); } }
 .sec > .wrap, .hero > .wrap { transform-origin: 50% 0; }
 
-/* ---------- Scroll : bandeau, texte qui s'éclaire, fin de page ---------- */
-.band { overflow: hidden; padding: 34px 0; border-block: 1px solid var(--line); display: grid; gap: 10px; user-select: none;
-  -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-.band-row { display: flex; width: max-content; will-change: transform; }
-.band-set { display: flex; align-items: center; flex: none; }
-.band span { font: 800 clamp(34px, 5.6vw, 78px)/1.08 var(--display); letter-spacing: -.035em; white-space: nowrap; color: var(--ink); }
-.band .line span { color: transparent; -webkit-text-stroke: 1px var(--ink-4); }
-.band i { font-style: normal; font-size: clamp(14px, 1.8vw, 24px); color: var(--accent); margin: 0 clamp(18px, 2.4vw, 38px); }
+/* ---------- Scroll : texte qui s'éclaire, fin de page ---------- */
 .about-text.light { color: var(--ink); }
 .about-text.light span { opacity: calc(.2 + .8 * var(--l, 0)); }
 .end-mark { display: flex; justify-content: center; overflow: hidden; padding: 40px 0 0; margin-bottom: -.5vw; user-select: none; pointer-events: none;
@@ -1513,7 +1506,7 @@ html.motion:not(.no-motion) .end-mark.in b { transform: none; }
   html.motion:not(.no-motion) .globe-wrap { animation: globe-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
 }
 @keyframes globe-in { from { scale: .82; } to { scale: 1; } }
-@media print { .band, .end-mark { display: none; } }
+@media print { .end-mark { display: none; } }
 
 /* Aucune barre de défilement visible (la molette, le doigt et le clavier marchent toujours) */
 * { scrollbar-width: none !important; }

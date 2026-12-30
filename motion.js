@@ -63,6 +63,7 @@
     const later = () => { cancelAnimationFrame(wait); wait = requestAnimationFrame(fitBox); };
     new MutationObserver(later).observe(box, { childList: true, subtree: true });
     box.addEventListener("load", later, true); // images chargées après coup
+    box.addEventListener("loadedmetadata", later, true); // vidéos
     box.addEventListener("toggle", later, true);
     addEventListener("resize", later);
   }

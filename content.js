@@ -26,6 +26,7 @@
       { id: "bomb-duels", t: "Bomb Duels", img: "img/bomb-duels.jpg", d: "Roblox arena game with a smooth movement system, built for fast-paced duels.", short: "Roblox arena game with a smooth movement system.", tech: ["Lua", "Movement system", "Arena"], status: "Completed", universeId: null, shots: [1, 2, 3, 4, 5].map(i => `img/bomb-duels-${i}.webp`), pack: "" }
     ],
     // Photos : une entrée par pack ; id = l'asset du shop lié
+    // imgs : [image, légende, "sq" si carrée, vidéo] ; pour une vidéo, l'image est l'aperçu affiché avant la lecture
     packs: [
       { name: "Lava Mounts Pack", desc: "Rigged lava dragon and horse, summoning bell and fire portal", id: "lava-mounts-pack",
         imgs: [["dragon.webp", "Lava dragon"], ["dragon-tete.webp", "Lava dragon — head"], ["cheval.webp", "Lava horse"], ["portail.webp", "Fire portal"], ["cheval-profil.webp", "Lava horse — side"], ["dragon-profil.webp", "Lava dragon — side"], ["cloche.webp", "Summoning bell"]] },

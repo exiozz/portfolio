@@ -162,33 +162,6 @@
 
   if (!fine) return;
 
-
-  /* Lumière qui suit la souris sur les cartes */
-  const glowSel = ".pcard, .stat, .plan, .box, .tech, .social, .qs-svc, .offer, .faq-list .qa, .bm-box, .ask, .qs-res";
-  document.addEventListener("pointermove", e => {
-    const el = e.target.closest && e.target.closest(glowSel); if (!el) return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    el.style.setProperty("--my", `${e.clientY - r.top}px`);
-    el.classList.add("glow");
-  }, { passive: true });
-
-  /* Inclinaison 3D légère des cartes sous la souris */
-  const tiltSel = ".pcard, .stat, .plan, .tech";
-  let tilted = null;
-  const untilt = el => { el.classList.remove("tilting"); el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); };
-  document.addEventListener("pointermove", e => {
-    const el = e.target.closest && e.target.closest(tiltSel);
-    if (tilted && tilted !== el) { untilt(tilted); tilted = null; }
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
-    el.style.setProperty("--rx", `${(-py * 6).toFixed(2)}deg`);
-    el.style.setProperty("--ry", `${(px * 8).toFixed(2)}deg`);
-    el.classList.add("tilting"); tilted = el;
-  }, { passive: true });
-  root.addEventListener("pointerleave", () => { if (tilted) { untilt(tilted); tilted = null; } });
-
   /* Boutons principaux attirés par la souris */
   document.querySelectorAll(".btn-w, .nav-shop").forEach(b => {
     b.addEventListener("pointermove", e => {

@@ -78,7 +78,7 @@
     } catch (e) { /* hors ligne ou API indisponible : on garde le texte de repli */ }
   };
   discord();
-  setInterval(discord, 60000);
+  setInterval(() => { if (!document.hidden) discord(); }, 60000);
 
   /* Easter egg : taper « roblox » fait pleuvoir des briques */
   const SECRET = "roblox";

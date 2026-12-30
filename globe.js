@@ -5,7 +5,7 @@
  * Chaque marqueur : { name, place, lat, lon, ... } — les champs en plus sont rendus par la page.
  */
 (() => {
-  const LAND_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
+  const LAND_URL = "vendor/countries-110m.json";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   async function mount(canvas, { markers = [], onSelect = () => {} } = {}) {
@@ -48,6 +48,11 @@
       }
     }
 
+    // Chaque point est gardé en 3D : le faire tourner ne demande que quelques multiplications par image
+    const rad = Math.PI / 180, pts = new Float64Array(dots.length * 3);
+    dots.forEach(([lon, lat], i) => { const c = Math.cos(lat * rad); pts[i * 3] = c * Math.cos(lon * rad); pts[i * 3 + 1] = c * Math.sin(lon * rad); pts[i * 3 + 2] = Math.sin(lat * rad); });
+    const EDGE = Math.sin(.02);
+
     const proj = d3.geoOrthographic().clipAngle(90).precision(.4);
     const path = d3.geoPath(proj, ctx);
     const grat = d3.geoGraticule10();
@@ -75,7 +80,10 @@
     resize();
     new ResizeObserver(resize).observe(canvas);
 
-    const visible = (lon, lat) => d3.geoDistance([lon, lat], [-rot[0], -rot[1]]) < Math.PI / 2 - .02;
+    const visible = (lon, lat) => {
+      const a = (lon + rot[0]) * rad, b = lat * rad, c = -rot[1] * rad;
+      return Math.sin(b) * Math.sin(c) + Math.cos(b) * Math.cos(c) * Math.cos(a) > EDGE;
+    };
     const markerXY = () => markers.map(m => visible(m.lon, m.lat) ? proj([m.lon, m.lat]) : null);
 
     const draw = t => {
@@ -84,9 +92,11 @@
       ctx.clearRect(0, 0, size, size);
       ctx.beginPath(); path({ type: "Sphere" }); ctx.fillStyle = colors.sphere; ctx.fill();
       ctx.beginPath(); path(grat); ctx.strokeStyle = colors.grid; ctx.lineWidth = .6; ctx.stroke();
+      // Le contour des terres sert deux fois (couleur puis trait) : calculé une seule fois
+      const coast = new Path2D(); path.context(coast)(land); path.context(ctx);
       ease(world);
       if (world.a > .005) {
-        ctx.beginPath(); path(land); ctx.fillStyle = rgba(world); ctx.fill();
+        ctx.fillStyle = rgba(world); ctx.fill(coast);
         ctx.beginPath(); path(borders); ctx.strokeStyle = rgba(world, world.a * 1.6); ctx.lineWidth = .7; ctx.stroke();
       }
       tints.forEach((t, f) => {
@@ -96,12 +106,13 @@
       });
       ctx.fillStyle = colors.dot;
       const s = Math.max(1, size / 520);
-      for (const [lon, lat] of dots) {
-        if (!visible(lon, lat)) continue;
-        const [x, y] = proj([lon, lat]);
-        ctx.fillRect(x - s / 2, y - s / 2, s, s);
+      const R = size / 2 - 2, C = size / 2 - s / 2, cl = Math.cos(rot[0] * rad), sl = Math.sin(rot[0] * rad), cp = Math.cos(rot[1] * rad), sp = Math.sin(rot[1] * rad);
+      for (let i = 0; i < pts.length; i += 3) {
+        const x = pts[i] * cl - pts[i + 1] * sl, z = pts[i + 2];
+        if (x * cp - z * sp <= EDGE) continue;
+        ctx.fillRect(C + R * (pts[i + 1] * cl + pts[i] * sl), C - R * (z * cp + x * sp), s, s);
       }
-      ctx.beginPath(); path(land); ctx.strokeStyle = colors.coast; ctx.lineWidth = .9; ctx.stroke();
+      ctx.strokeStyle = colors.coast; ctx.lineWidth = .9; ctx.stroke(coast);
       ctx.beginPath(); path({ type: "Sphere" }); ctx.strokeStyle = colors.grid; ctx.lineWidth = 1; ctx.stroke();
       markerXY().forEach((p, i) => {
         if (!p) return;
@@ -126,9 +137,11 @@
         rot[0] += vel[0] + idle; rot[1] = Math.max(-80, Math.min(80, rot[1] + vel[1]));
       }
       draw(t);
-      requestAnimationFrame(loop);
+      raf = requestAnimationFrame(loop);
     };
-    requestAnimationFrame(loop);
+    // Le globe ne tourne que quand on le voit
+    let raf = 0;
+    new IntersectionObserver(es => { cancelAnimationFrame(raf); if (es[es.length - 1].isIntersecting) raf = requestAnimationFrame(loop); }, { rootMargin: "100px" }).observe(canvas);
 
     const local = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const pick = p => {

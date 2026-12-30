@@ -52,22 +52,18 @@ body {
   margin: 0; color: var(--ink); font: 400 15px/1.6 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden;
   padding-top: var(--bar-h, 0px);
 }
-/* Fond animé : deux faisceaux gris très doux qui dérivent lentement, sous un grain fixe.
-   Seule la position bouge (carte graphique). --beam règle la force de la lumière. */
-:root { --beam: 255, 255, 255; --beam-a: .1; --grain: .16; }
-html[data-theme="light"] { --beam: 0, 0, 0; --beam-a: .06; --grain: .25; }
-html::before, body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; }
-html::before, body::before { inset: -60vmax; will-change: transform; }
-body::before { background: linear-gradient(115deg, transparent 42%, rgba(var(--beam), calc(var(--beam-a) * .35)) 48%, rgba(var(--beam), var(--beam-a)) 54%, rgba(var(--beam), calc(var(--beam-a) * .4)) 59%, transparent 66%);
-  animation: beam-a 26s ease-in-out infinite alternate; }
-html::before { background: radial-gradient(closest-side, rgba(var(--beam), calc(var(--beam-a) * .6)), transparent) 50% 50% / 90vmax 60vmax no-repeat;
-  animation: beam-b 34s ease-in-out infinite alternate; }
+/* Fond animé : vagues de lumière dessinées par waves.js, sous un grain fixe.
+   --beam-a règle la force de la lumière. Sans WebGL, une lueur fixe la remplace. */
+:root { --beam: 255, 255, 255; --beam-a: .13; --grain: .16; }
+html[data-theme="light"] { --beam: 0, 0, 0; --beam-a: .07; --grain: .25; }
+body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; }
+body::before { inset: 0; background: radial-gradient(70vmax 45vmax at 80% 30%, rgba(var(--beam), calc(var(--beam-a) * .7)), transparent); }
+html.has-waves body::before { display: none; }
+.waves { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: var(--beam-a); }
+html[data-theme="light"] .waves { filter: invert(1); }
 body::after { inset: 0; opacity: var(--grain);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 .5 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
-@keyframes beam-a { from { transform: translate3d(-34vw, 0, 0) rotate(-10deg); } 50% { transform: translate3d(12vw, 0, 0) rotate(6deg); } to { transform: translate3d(38vw, 0, 0) rotate(-6deg); } }
-@keyframes beam-b { from { transform: translate3d(40vw, 30vh, 0) scale(1); } to { transform: translate3d(-40vw, -30vh, 0) scale(1.25); } }
-@media (prefers-reduced-motion: reduce) { html::before, body::before { animation: none; } body::before { transform: translate3d(22vw, 0, 0); } }
-@media print { html::before, body::before, body::after { display: none; } }
+@media print { .waves, body::before, body::after { display: none; } }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
 button, input, textarea { font: inherit; color: inherit; }

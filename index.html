@@ -101,7 +101,7 @@
   <div class="nav-in" id="nav-in">
     <a href="#home" class="brand"><b>exiozz</b>.xyz</a>
     <nav class="links" aria-label="Sections">
-      <a href="#home" class="on">Home</a><a href="#about">About</a><a href="#portfolio">Portfolio</a><a href="#world">World</a><a href="#contact">Contact</a>
+      <a href="#home" class="on">Home</a><a href="#about">About</a><a href="#portfolio">Portfolio</a><a href="#pricing">Pricing</a><a href="#world">World</a><a href="#contact">Contact</a>
     </nav>
     <div class="nav-tools">
       <button class="icon-btn" id="theme-btn" aria-label="Switch theme"></button>
@@ -167,7 +167,7 @@
         <p class="about-text rv" data-light>I've been developing on Roblox for several years, with a real taste for well-designed systems as much as for polished worlds. Beyond Roblox development, I build websites (HTML/CSS/JS), GFX and Discord bots — enough to cover a whole project, not just one part of it.</p>
         <div class="quote rv">“Well-designed systems, polished worlds.”</div>
         <div class="btns rv">
-          <a href="#portfolio" class="btn btn-w" data-tab="pricing"><i data-lucide="receipt"></i>See pricing</a>
+          <a href="#pricing" class="btn btn-w"><i data-lucide="receipt"></i>See pricing</a>
           <a href="#portfolio" class="btn btn-o" data-tab="projects"><i data-lucide="arrow-up-right"></i>See projects</a>
         </div>
       </div>
@@ -187,13 +187,12 @@
   <div class="wrap">
     <div class="center">
       <h2 class="title rv">Portfolio Showcase</h2>
-      <p class="subtitle rv">My projects, my pricing and the tools I use every day.</p>
+      <p class="subtitle rv">My projects, my renders and the tools I use every day.</p>
     </div>
     <div class="tabs rv" role="tablist" aria-label="Portfolio" id="tabs">
       <span class="tab-ind" id="tab-ind" aria-hidden="true"></span>
       <button role="tab" aria-selected="true" data-tab="projects">Projects</button>
       <button role="tab" aria-selected="false" data-tab="photos">Photos</button>
-      <button role="tab" aria-selected="false" data-tab="pricing">Pricing</button>
       <button role="tab" aria-selected="false" data-tab="stack">Tech Stack</button>
       <button role="tab" aria-selected="false" data-tab="people">People</button>
     </div>
@@ -201,15 +200,6 @@
 
     <div class="panel" id="p-projects" role="tabpanel">
       <div class="proj-grid" id="proj-grid"></div>
-    </div>
-
-    <div class="panel" id="p-pricing" role="tabpanel" hidden>
-      <div class="price-bar">
-        <div class="cats" id="cats"></div>
-        <div class="cur"><button aria-pressed="true" data-cur="eur">€</button><button aria-pressed="false" data-cur="rbx">R$</button></div>
-        <div id="promo-form"></div>
-      </div>
-      <div class="plans" id="plans"></div>
     </div>
 
     <div class="panel" id="p-photos" role="tabpanel" hidden>
@@ -235,6 +225,29 @@
         <aside class="tech-panel" id="tech-panel" aria-live="polite" hidden></aside>
       </div>
     </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="pricing">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker rv">Pricing</div>
+      <h2 class="title rv" style="margin-top:16px">Clear prices,<br>no surprises</h2>
+      <p class="subtitle rv">Starting prices, in euros or Robux. The final price is agreed together before I start.</p>
+    </div>
+    <div class="pricing-in">
+      <div class="price-bar">
+        <div class="cats" id="cats"></div>
+        <div class="cur"><button aria-pressed="true" data-cur="eur">€</button><button aria-pressed="false" data-cur="rbx">R$</button></div>
+        <div id="promo-form"></div>
+      </div>
+      <div class="plans" id="plans"></div>
+      <aside class="free-help rv">
+        <span class="fh-ic"><i data-lucide="lightbulb"></i></span>
+        <div><b>Need advice on your own game? <span class="fh-tag">Free</span></b><p>Scripting, building, UI, ideas… I answer your questions and point you in the right direction, for free. It's advice only: I don't work on the game myself.</p></div>
+        <a class="btn btn-o" href="https://discord.gg/rGcdngHsCe" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>Ask on Discord</a>
+      </aside>
     </div>
   </div>
 </section>
@@ -563,7 +576,7 @@
   links.forEach(a => a.addEventListener("click", () => $("#nav-in").classList.remove("open")));
 
   /* Onglets du showcase : le fond glisse, le contenu se fond, la hauteur s'ajuste */
-  const TABS = ["projects", "photos", "pricing", "stack", "people"];
+  const TABS = ["projects", "photos", "stack", "people"];
   const ind = $("#tab-ind"), panels = $("#panels");
   let current = "projects", switching = null;
   const moveInd = instant => {
@@ -666,7 +679,7 @@
         <div class="pcard-img"><img src="${esc(SiteContent.imgSrc(p.img))}" alt="${esc(p.t)}" loading="lazy"><span class="pc-live" data-proj-live="${i}" hidden></span></div>
         <div class="pcard-body"><h3>${esc(p.t)}</h3><p>${esc(p.short || p.d)}</p>
           <div class="pcard-foot"><span class="mono">${esc(p.status || "Completed")}</span><button class="details">Details <i data-lucide="arrow-right"></i></button></div></div>
-      </article>`).join("") + `<article class="pcard empty"><i data-lucide="plus"></i><h3>Your project could be next</h3><button class="btn btn-o" data-tab="pricing">See pricing</button></article>`;
+      </article>`).join("") + `<article class="pcard empty"><i data-lucide="plus"></i><h3>Your project could be next</h3><a class="btn btn-o" href="#pricing">See pricing</a></article>`;
     icons();
   };
   renderProjects();
@@ -726,6 +739,8 @@
       ${(p.tech || []).length ? `<div class="kicker" style="margin-bottom:12px">Technologies</div><div class="tags">${p.tech.map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div>` : ""}
       <div class="pj-btns">${pk >= 0 ? `<button class="btn btn-w" data-proj-pack="${pk}"><i data-lucide="images"></i>My creations for this game (${packs[pk].imgs.length})</button>` : ""}
         <a class="btn btn-o" id="pj-play" target="_blank" rel="noopener" hidden><i data-lucide="gamepad-2"></i>Play on Roblox</a>
+        ${/^https:\/\//.test(p.site || "") ? `<a class="btn btn-o" href="${esc(p.site)}" target="_blank" rel="noopener"><i data-lucide="globe"></i>Website</a>` : ""}
+        ${/^https:\/\//.test(p.discord || "") ? `<a class="btn btn-o" href="${esc(p.discord)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>Discord server</a>` : ""}
         <a href="#contact" class="btn ${pk >= 0 ? "btn-o" : "btn-w"}" id="modal-cta">Similar project? Contact me</a></div></div>`;
     modal.classList.add("open"); icons();
     paintShots(); paintGame();
@@ -786,7 +801,7 @@
     if (ppGroup !== "all" && !groups.some(g => g.k === ppGroup)) ppGroup = "all";
     $("#pp-chips").innerHTML = groups.length > 1 ? [["all", "Everyone", people.length], ...groups.map(g => [g.k, g.l, g.list.length])].map(([k, l, n]) => `<button aria-pressed="${k === ppGroup}" data-pp="${k}">${l}<span>${n}</span></button>`).join("") : "";
     const shown = ppGroup === "all" ? groups : groups.filter(g => g.k === ppGroup);
-    const cta = (t, sub) => `<div class="pp-cta"><b>${t}</b><span>${sub}</span><div><a class="btn btn-w" href="shop.html"><i data-lucide="shopping-bag"></i>Open the shop</a><button class="btn btn-o" data-tab="pricing">See pricing</button></div></div>`;
+    const cta = (t, sub) => `<div class="pp-cta"><b>${t}</b><span>${sub}</span><div><a class="btn btn-w" href="shop.html"><i data-lucide="shopping-bag"></i>Open the shop</a><a class="btn btn-o" href="#pricing">See pricing</a></div></div>`;
     $("#pp-list").innerHTML = groups.length
       ? shown.map(g => `<section class="pp-group"><div class="pp-head"><h3>${g.l}</h3><span>${g.sub}</span></div>
           <div class="pp-grid">${g.list.map((p, i) => ppCard(p, g.k === "buyer" && i < 3 ? i + 1 : 0)).join("")}</div></section>`).join("")
@@ -896,7 +911,7 @@
     ["projects", "What are the usual timelines?", "A GFX takes a few hours to a day, a simple system a few days, a full game several weeks. The timeline is always announced before starting."],
     ["projects", "Do I get the source code and files?", "Yes, you get all scripts, files or visuals, organized and ready to use."],
     ["projects", "Do you offer revisions?", "Yes, a reasonable number of revisions is included in every quote to fine-tune the result."],
-    ["payment", "Do you accept Robux?", "Yes, most services can be paid in euros or Robux. Both prices are shown in the Pricing tab."],
+    ["payment", "Do you accept Robux?", "Yes, most services can be paid in euros or Robux. Both prices are shown in the Pricing section."],
     ["payment", "How do I use a promo code?", "Enter the code in the “Promo code” field in Pricing or in the shop. The discount applies across the site and is checked at payment."],
     ["shop", "How do I get my asset after buying?", "Once the payment is confirmed, you get a direct download link on Discord, with source files and documentation."],
     ["shop", "Can I edit the assets?", "Yes, you can edit them freely. You just can't resell or redistribute them as they are."],

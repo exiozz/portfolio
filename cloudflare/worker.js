@@ -1110,6 +1110,7 @@ async function route(request, env, ctx) {
      Modifié depuis l'espace admin ; une section absente = les valeurs par défaut du site (content.js). */
   const PLAN_CATS = ['roblox', 'script', 'build', 'web', 'uiux', 'gfx', 'discord', '3d'];
   const anyImg = (v) => { const u = String(v || '').trim(); return /^(https:\/\/|img\/|assets\/)[^\s"'<>]{1,400}$/.test(u) || /^[\w.-]{1,80}\.(webp|png|jpe?g|gif)$/i.test(u) ? u : ''; };
+  const webLink = (v) => { const u = String(v || '').trim(); return /^https:\/\/[^\s"'<>]{3,300}$/.test(u) ? u : ''; };
   const cleanContent = {
     plans: (v) => {
       if (!v || typeof v !== 'object' || Array.isArray(v)) throw new HttpError(400, 'Tarifs invalides.');
@@ -1132,7 +1133,8 @@ async function route(request, env, ctx) {
         short: clampStr(pr.short, 160).trim(), d: clampStr(pr.d, 600).trim(), status: clampStr(pr.status, 30).trim() || 'Completed',
         tech: (Array.isArray(pr.tech) ? pr.tech : []).map((x) => clampStr(x, 30).trim()).filter(Boolean).slice(0, 8), universeId: /^\d{1,15}$/.test(uid) ? +uid : null,
         shots: (Array.isArray(pr.shots) ? pr.shots : []).map(anyImg).filter(Boolean).slice(0, 12), pack: clampStr(pr.pack, 80).trim(),
-        country: /^[A-Z]{2}$/.test(pr.country) ? pr.country : '', hidden: pr.hidden === true };
+        country: /^[A-Z]{2}$/.test(pr.country) ? pr.country : '', hidden: pr.hidden === true,
+        site: webLink(pr.site), discord: webLink(pr.discord) };
     }),
     people: (v) => (Array.isArray(v) ? v : []).slice(0, 120).map((pp) => {
       const name = clampStr(pp && pp.name, 60).trim();

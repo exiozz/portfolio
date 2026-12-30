@@ -1,6 +1,6 @@
 /* Exiozz — styles partagés par index.html et shop.html */
 :root {
-  --bg: #0a0a0a;
+  --bg: #030303;
   --card: #131313;
   --card-2: #1a1a1a;
   --line: rgba(255, 255, 255, .07);
@@ -54,7 +54,7 @@ body {
 }
 /* Fond animé : deux faisceaux gris très doux qui dérivent lentement, sous un grain fixe.
    Seule la position bouge (carte graphique). --beam règle la force de la lumière. */
-:root { --beam: 255, 255, 255; --beam-a: .12; --grain: .26; }
+:root { --beam: 255, 255, 255; --beam-a: .1; --grain: .16; }
 html[data-theme="light"] { --beam: 0, 0, 0; --beam-a: .06; --grain: .25; }
 html::before, body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; }
 html::before, body::before { inset: -60vmax; will-change: transform; }

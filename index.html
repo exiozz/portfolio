@@ -157,13 +157,19 @@
   <a href="#about" class="scroll-hint">SCROLL <i data-lucide="arrow-down"></i></a>
 </section>
 
+<!-- Bandeau : défile tout seul, accélère et change de sens avec le scroll (motion.js) -->
+<div class="band" aria-hidden="true">
+  <div class="band-row" data-band="-1"><div class="band-set"><span>Scripting</span><i>✦</i><span>Building</span><i>✦</i><span>UI design</span><i>✦</i><span>3D models</span><i>✦</i></div></div>
+  <div class="band-row line" data-band="1"><div class="band-set"><span>GFX</span><i>✦</i><span>Websites</span><i>✦</i><span>Discord bots</span><i>✦</i><span>Full games</span><i>✦</i></div></div>
+</div>
+
 <section class="sec" id="about">
   <div class="wrap">
     <div class="about-grid">
       <div>
         <div class="kicker rv">About me</div>
         <h2 class="about-name rv">Exiozz</h2>
-        <p class="about-text rv">I've been developing on Roblox for several years, with a real taste for well-designed systems as much as for polished worlds. Beyond Roblox development, I build websites (HTML/CSS/JS), GFX and Discord bots — enough to cover a whole project, not just one part of it.</p>
+        <p class="about-text rv" data-light>I've been developing on Roblox for several years, with a real taste for well-designed systems as much as for polished worlds. Beyond Roblox development, I build websites (HTML/CSS/JS), GFX and Discord bots — enough to cover a whole project, not just one part of it.</p>
         <div class="quote rv">“Well-designed systems, polished worlds.”</div>
         <div class="btns rv">
           <a href="#portfolio" class="btn btn-w" data-tab="pricing"><i data-lucide="receipt"></i>See pricing</a>
@@ -415,6 +421,8 @@
     </div>
   </div>
 </section>
+
+<div class="end-mark" aria-hidden="true"><span style="--i:0"><b>E</b></span><span style="--i:1"><b>X</b></span><span style="--i:2"><b>I</b></span><span style="--i:3"><b>O</b></span><span style="--i:4"><b>Z</b></span><span style="--i:5"><b>Z</b></span></div>
 
 <footer>
   <nav aria-label="Footer"><a href="shop.html">Shop</a><a href="https://exiozz.xyz/mentions-legales.html">Legal notice</a><a href="https://exiozz.xyz/cgu.html">Terms of use</a><a href="https://exiozz.xyz/cgv.html">Terms of sale</a><a href="https://exiozz.xyz/confidentialite.html">Privacy</a></nav>
@@ -1503,5 +1511,6 @@
   icons();
 })();
 </script>
+<script src="clean-url.js"></script>
 </body>
 </html>

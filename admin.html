@@ -3157,7 +3157,10 @@ body.has-promo .nav { top: calc(var(--promo-h) + 12px); }
 .promo-note .promo-badge { flex-shrink: 0; align-self: center; }
 .status-pill.promo-pill { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .status-pill.promo-pill .dot { background: var(--accent-ink); }
-  </style>
+  /* Aucune barre de défilement visible (la molette, le doigt et le clavier marchent toujours) */
+* { scrollbar-width: none !important; }
+*::-webkit-scrollbar { display: none !important; width: 0; height: 0; }
+</style>
 </head>
 
 <body class="has-promo">
@@ -5099,6 +5102,7 @@ if (linkedProduct && ASSETS.some((a) => a.id === linkedProduct)) setTimeout(() =
   });
 })();
 </script>
+<script src="clean-url.js"></script>
 </body>
 
 </html>

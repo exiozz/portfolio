@@ -1,7 +1,7 @@
 /*
  * Exiozz — animations partagées par index.html et shop.html.
  * Titres révélés mot à mot, images dévoilées au scroll, fenêtres ajustées à l'écran,
- * barre de progression, parallaxe.
+ * barre de progression, parallaxe, défilement fluide, bandeau et texte liés au scroll.
  * Tout est coupé si le visiteur a demandé « moins d'animations » dans son système.
  */
 (() => {
@@ -81,11 +81,99 @@
       const max = root.scrollHeight - innerHeight, y = scrollY;
       bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
       nav && nav.classList.toggle("scrolled", y > 24);
-      parallax(y);
+      parallax(y); lightUp();
       ticking = false;
     });
   };
   addEventListener("scroll", onScroll, { passive: true });
+
+  /* Défilement fluide à la molette : la page glisse vers sa cible au lieu de sauter.
+     Le pavé tactile et le doigt, déjà fluides, ne sont pas touchés. */
+  if (fine) {
+    let goal = 0, raf = 0, prev = 0, lastWheel = 0, mouse = false;
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    const step = now => {
+      const dt = Math.min(50, now - prev); prev = now;
+      const y = scrollY, next = y + (goal - y) * (1 - Math.exp(-dt / 95));
+      if (Math.abs(goal - y) < 1) { scrollTo({ top: goal, behavior: "instant" }); raf = 0; return; }
+      // Au moins 1 px par image : certains navigateurs arrondissent la position
+      scrollTo({ top: Math.abs(next - y) < 1 ? y + Math.sign(goal - y) : next, behavior: "instant" });
+      raf = requestAnimationFrame(step);
+    };
+    // Une liste ou une fenêtre qui défile elle-même garde son propre défilement
+    const inner = (el, dy) => {
+      for (; el && el !== document.body && el !== root; el = el.parentElement) {
+        if (el.scrollHeight <= el.clientHeight + 1) continue;
+        const cs = getComputedStyle(el);
+        if (!/auto|scroll/.test(cs.overflowY)) continue;
+        if (cs.overscrollBehaviorY === "contain" || (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0)) return true;
+      }
+      return false;
+    };
+    addEventListener("wheel", e => {
+      if (e.defaultPrevented || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const now = performance.now();
+      // Nouveau geste : une molette commence par un grand cran, un pavé tactile par de tout petits pas
+      if (now - lastWheel > 180) mouse = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 50;
+      lastWheel = now;
+      if (!mouse || root.style.overflow === "hidden" || document.querySelector(".modal.open, .cmdk.open, .game.open") || inner(e.target, e.deltaY)) { stop(); return; }
+      e.preventDefault();
+      const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
+      if (!raf) { goal = scrollY; prev = now; raf = requestAnimationFrame(step); }
+      goal = Math.max(0, Math.min(root.scrollHeight - innerHeight, goal + dy));
+    }, { passive: false });
+    ["pointerdown", "keydown", "touchstart"].forEach(t => addEventListener(t, stop, { passive: true }));
+  }
+
+  /* Bandeau de texte : avance tout seul, plus vite et dans le sens du scroll */
+  const band = document.querySelector(".band");
+  if (band) {
+    const rows = [...band.querySelectorAll("[data-band]")].map(el => {
+      const set = el.firstElementChild;
+      for (let i = 0; i < 3; i++) el.appendChild(set.cloneNode(true));
+      return { el, set, dir: +el.dataset.band, x: 0, w: set.offsetWidth };
+    });
+    const measure = () => rows.forEach(r => { r.w = r.set.offsetWidth; });
+    addEventListener("resize", measure);
+    if (document.fonts) document.fonts.ready.then(measure);
+    let id = 0, last = 0, lastY = scrollY, speed = 0, way = 1;
+    const run = now => {
+      id = requestAnimationFrame(run);
+      const dt = Math.min(50, now - last) / 1000; last = now;
+      const v = dt ? (scrollY - lastY) / dt : 0; lastY = scrollY;
+      speed += (Math.max(-2600, Math.min(2600, v)) - speed) * .09;
+      if (Math.abs(speed) > 30) way = Math.sign(speed);
+      rows.forEach(r => {
+        r.x += r.dir * (way * 38 + speed * .32) * dt;
+        if (r.w) r.x = ((r.x % r.w) - r.w) % r.w;
+        r.el.style.transform = `translate3d(${r.x.toFixed(1)}px, 0, 0) skewX(${(-speed * .0028).toFixed(2)}deg)`;
+      });
+    };
+    new IntersectionObserver(es => {
+      cancelAnimationFrame(id);
+      if (es[es.length - 1].isIntersecting) { last = performance.now(); lastY = scrollY; id = requestAnimationFrame(run); }
+    }).observe(band);
+  }
+
+  /* Texte qui s'éclaire mot à mot pendant qu'on descend */
+  const lights = [...document.querySelectorAll("[data-light]")].map(el => {
+    const words = el.textContent.trim().split(/\s+/);
+    el.textContent = "";
+    const spans = words.map((w, i) => { const s = document.createElement("span"); s.textContent = w; el.append(i ? " " : "", s); return s; });
+    el.classList.add("light");
+    return { el, spans };
+  });
+  function lightUp() {
+    lights.forEach(({ el, spans }) => {
+      const r = el.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return;
+      const p = (innerHeight * .88 - r.top) / (innerHeight * .42 + r.height * .5) * (spans.length + 6);
+      spans.forEach((s, i) => s.style.setProperty("--l", Math.max(0, Math.min(1, (p - i) / 6)).toFixed(2)));
+    });
+  }
+
+  /* Fin de page : le nom monte lettre par lettre */
+  const mark = document.querySelector(".end-mark");
+  if (mark) new IntersectionObserver(es => es.forEach(e => mark.classList.toggle("in", e.isIntersecting)), { threshold: .3 }).observe(mark);
 
   /* Titres : chaque mot monte depuis un masque, l'un après l'autre */
   const splitWords = el => {
@@ -155,7 +243,7 @@
   /* Aide au scroll : quand on s'arrête près du début d'une section, la page s'y cale en douceur.
      Au milieu d'un long bloc (loin de tout début de section), on ne touche à rien. */
   const snapSecs = [...document.querySelectorAll(".hero, main > section.sec")];
-  let snapRaf = 0, snapIdle = 0, byUser = false;
+  let snapRaf = 0, snapIdle = 0, byUser = false, snapY = scrollY, down = true;
   const cancelSnap = () => { cancelAnimationFrame(snapRaf); snapRaf = 0; };
   // Toute action de la personne reprend la main tout de suite
   ["wheel", "touchstart", "pointerdown", "keydown"].forEach(t => addEventListener(t, () => { cancelSnap(); byUser = true; }, { passive: true }));
@@ -176,11 +264,13 @@
     snapSecs.forEach(s => {
       if (s.hidden || !s.offsetHeight) return;
       const d = s.getBoundingClientRect().top;
+      // Jamais à contresens : la page ne revient pas en arrière quand on vient de descendre (ou de monter)
+      if (Math.abs(d) > 2 && (d > 0) !== down) return;
       if (Math.abs(d) < zone && (best === null || Math.abs(d) < Math.abs(best))) best = d;
     });
     if (best !== null && Math.abs(best) > 2) glideTo(scrollY + best);
   };
-  addEventListener("scroll", () => { if (snapRaf) return; clearTimeout(snapIdle); snapIdle = setTimeout(trySnap, 200); }, { passive: true });
+  addEventListener("scroll", () => { if (scrollY !== snapY) { down = scrollY > snapY; snapY = scrollY; } if (snapRaf) return; clearTimeout(snapIdle); snapIdle = setTimeout(trySnap, 200); }, { passive: true });
 
   if (!fine) return;
 

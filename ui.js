@@ -449,7 +449,7 @@
       if (first) {
         const c = data.client, who = chatD.querySelector(".ch-who");
         if (who) who.innerHTML = isAdmin()
-          ? `${c.avatar ? `<img src="${esc(c.avatar)}" alt="">` : `<span class="ch-av">${esc((c.name || "?").charAt(0).toUpperCase())}</span>`}<div><b>${esc(c.name || "Client")}</b><span>${c.username ? "@" + esc(c.username) : "Order #" + esc(chat.id.slice(-6).toUpperCase())}</span></div>`
+          ? `${c.avatar ? `<img src="${esc(c.avatar)}" alt="">` : `<span class="ch-av">${esc(UI.initial(c.name))}</span>`}<div><b>${esc(c.name || "Client")}</b><span>${c.username ? "@" + esc(c.username) : "Order #" + esc(chat.id.slice(-6).toUpperCase())}</span></div>`
           : `<span class="ch-av brand"></span><div><b>Exiozz</b><span>Order #${esc(chat.id.slice(-6).toUpperCase())} · usually replies within a few hours</span></div>`;
       }
       if (first || data.messages.length !== chat.msgs || data.seenUntil !== chat.seen) paintMsgs(data);
@@ -506,7 +506,7 @@
         const l = o.chat && o.chat.last, mine = l && l.from === (isAdmin() ? "admin" : "client");
         const title = isAdmin() ? esc(o.customerName || "Client") : `Order ${ref(o)}`;
         const sub = isAdmin() ? `${o.discordUsername ? "@" + esc(o.discordUsername) + " · " : ""}${ref(o)}` : esc((o.items || []).map(i => i.title).join(", "));
-        const av = isAdmin() ? (o.avatar ? `<img class="ib-av" src="${esc(o.avatar)}" alt="">` : `<span class="ib-av">${esc((o.customerName || "?").charAt(0).toUpperCase())}</span>`) : `<span class="ib-av brand"></span>`;
+        const av = isAdmin() ? (o.avatar ? `<img class="ib-av" src="${esc(o.avatar)}" alt="">` : `<span class="ib-av">${esc(UI.initial(o.customerName))}</span>`) : `<span class="ib-av brand"></span>`;
         return `<button class="ib-row${o.unread ? " unread" : ""}" data-inbox-chat="${esc(o.id)}">${av}
           <span class="ib-main"><span class="ib-top"><b>${title}</b>${l ? `<time>${shortAgo(l.ts)}</time>` : ""}</span>
           <span class="ib-sub">${sub}</span>
@@ -543,7 +543,7 @@
   const ago = ts => { const m = Math.round((Date.now() - ts) / 6e4); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   function orderCard(o) {
     const id = esc(o.discordId || ""), uname = o.discordUsername ? esc(o.discordUsername) : "";
-    const initial = esc((o.customerName || "?").trim().charAt(0).toUpperCase());
+    const initial = esc(UI.initial(o.customerName));
     const items = (o.items || []).map(i => `<li><span>${esc(i.title)}${i.offer === "pass" ? " <em>· pass</em>" : ""}${i.type && i.type !== "asset" ? ` <em>· ${esc(i.type)}</em>` : ""}</span><b>${X.money(i.price || 0, curOf(o))}</b></li>`).join("");
     const files = (o.files || []).length ? `<div class="ao-meta"><i data-lucide="paperclip"></i>${o.files.length} file${o.files.length > 1 ? "s" : ""} delivered</div>` : "";
     return `<article class="ao">
@@ -902,12 +902,12 @@
   let projEdit = null;
   function renderProjectsAdmin() {
     const box = $("#a-projects"); if (!box) return;
-    const list = SC().projects;
+    const list = SC().allProjects;
     if (!projEdit) {
       box.innerHTML = `<div class="a-shop-top"><p class="d-note" style="margin:0">Project cards in the Projects tab.${SC().edited().projects ? ' <b style="color:var(--accent)">Edited</b>' : ""}</p><button class="btn btn-w" data-proj-new><i data-lucide="plus"></i>New project</button></div>
-        <div class="a-prods">${list.map((p, i) => `<div class="a-prod"><img src="${esc(SC().imgSrc(p.img))}" alt="" loading="lazy">
-          <div class="a-prod-info"><b>${esc(p.t)}</b><span>${esc(p.status || "Completed")}${(p.tech || []).length ? " · " + esc(p.tech.join(", ")) : ""}${p.universeId ? " · live stats on" : ""}</span></div>
-          <div class="a-prod-acts"><button class="btn btn-o" data-proj-edit="${i}"><i data-lucide="pencil"></i>Edit</button><button class="c-rm" data-proj-up="${i}" aria-label="Move up"${i ? "" : " disabled"}><i data-lucide="arrow-up"></i></button><button class="c-rm" data-proj-del="${i}" aria-label="Delete ${esc(p.t)}"><i data-lucide="trash-2"></i></button></div></div>`).join("") || `<div class="d-empty"><i data-lucide="folder-open"></i><b>No project</b></div>`}</div>
+        <div class="a-prods">${list.map((p, i) => `<div class="a-prod${p.hidden ? " is-hidden" : ""}"><img src="${esc(SC().imgSrc(p.img))}" alt="" loading="lazy">
+          <div class="a-prod-info"><b>${esc(p.t)}</b><span>${p.hidden ? "Hidden · " : ""}${esc(p.status || "Completed")}${(p.tech || []).length ? " · " + esc(p.tech.join(", ")) : ""}${p.universeId ? " · live stats on" : ""}</span></div>
+          <div class="a-prod-acts"><button class="btn btn-o" data-proj-edit="${i}"><i data-lucide="pencil"></i>Edit</button><button class="c-rm a-eye" data-proj-eye="${i}" aria-pressed="${!!p.hidden}" aria-label="${p.hidden ? "Show" : "Hide"} ${esc(p.t)}" title="${p.hidden ? "Hidden · click to show it on the site" : "Hide it from the site"}"><i data-lucide="${p.hidden ? "eye-off" : "eye"}"></i></button><button class="c-rm" data-proj-up="${i}" aria-label="Move up"${i ? "" : " disabled"}><i data-lucide="arrow-up"></i></button><button class="c-rm" data-proj-del="${i}" aria-label="Delete ${esc(p.t)}"><i data-lucide="trash-2"></i></button></div></div>`).join("") || `<div class="d-empty"><i data-lucide="folder-open"></i><b>No project</b></div>`}</div>
         ${SC().edited().projects ? '<div class="a-save"><button type="button" class="btn btn-o" data-proj-reset><i data-lucide="rotate-ccw"></i>Restore original projects</button></div>' : ""}`;
       icons(); return;
     }
@@ -924,7 +924,8 @@
           <label class="a-lbl">Roblox game link <input name="universeId" maxlength="300" value="${esc(p.universeId || "")}" placeholder="roblox.com/games/…"></label>
         </div>
         <p class="d-note" style="margin:0">Paste the game's link to show live players, max players, visits and its Roblox photos. It is then saved as the game's universe ID.</p>
-        <label class="a-lbl">My creations for this game <select name="pack" class="a-select"><option value="">None (no button)</option>${SC().packs.map(k => `<option value="${esc(k.name)}"${k.name === p.pack ? " selected" : ""}>${esc(k.name)}</option>`).join("")}</select><span class="a-hint">A pack from the Photos tab. Create it there first.</span></label>
+        <label class="a-lbl">Region on the globe <select name="country" class="a-select"><option value="">Worldwide (colors the whole map)</option>${SC().COUNTRIES.map(([c, n]) => `<option value="${c}"${c === p.country ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label class="a-lbl">My creations for this game <select name="pack" class="a-select"><option value="">None (no button)</option>${SC().allPacks.map(k => `<option value="${esc(k.name)}"${k.name === p.pack ? " selected" : ""}>${esc(k.name)}</option>`).join("")}</select><span class="a-hint">A pack from the Photos tab. Create it there first.</span></label>
         <div class="a-lbl">Image <span class="a-hint">Shown on the card and in the details window.</span></div>
         <div class="a-imgs">${p.img ? `<div class="a-img cover"><img src="${esc(SC().imgSrc(p.img))}" alt=""></div>` : ""}
           <label class="a-img add"><input type="file" accept="image/png,image/jpeg,image/webp" id="proj-img" class="sr"><i data-lucide="image-plus"></i><span>${p.img ? "Replace image" : "Add an image"}</span></label></div>
@@ -935,7 +936,7 @@
       </form>`;
     icons();
   }
-  const projFromForm = f => { const v = n => f.elements.namedItem(n).value.trim(); return { ...projEdit, t: v("t"), short: v("short"), d: v("d"), status: v("status"), tech: v("tech").split(",").map(x => x.trim()).filter(Boolean), universeId: v("universeId") || null, pack: v("pack") }; };
+  const projFromForm = f => { const v = n => f.elements.namedItem(n).value.trim(); return { ...projEdit, t: v("t"), short: v("short"), d: v("d"), status: v("status"), tech: v("tech").split(",").map(x => x.trim()).filter(Boolean), universeId: v("universeId") || null, pack: v("pack"), country: v("country") }; };
   // Lien du jeu (roblox.com/games/123/…) → identifiant d'univers, celui que demande l'API des joueurs en direct
   const toUniverse = async raw => {
     const v = String(raw || "").trim();
@@ -953,7 +954,7 @@
   let personEdit = null, peopleFilter = "all";
   const PGROUPS = () => SC().PEOPLE_GROUPS;
   const gLabel = k => (PGROUPS().find(g => g[0] === k) || [k, k])[1];
-  const personAv = p => p.avatar ? `<img src="${esc(SC().imgSrc(p.avatar))}" alt="" loading="lazy">` : `<span class="a-pav">${esc((p.name || "?").charAt(0).toUpperCase())}</span>`;
+  const personAv = p => p.avatar ? `<img src="${esc(SC().imgSrc(p.avatar))}" alt="" loading="lazy">` : `<span class="a-pav">${esc(UI.initial(p.name))}</span>`;
   function renderPeopleAdmin() {
     const box = $("#a-people"); if (!box) return;
     const all = SC().people;
@@ -1022,12 +1023,12 @@
   let packEdit = null;
   function renderPhotosAdmin() {
     const box = $("#a-photos"); if (!box) return;
-    const list = SC().packs;
+    const list = SC().allPacks;
     if (!packEdit) {
       box.innerHTML = `<div class="a-shop-top"><p class="d-note" style="margin:0">Packs shown in the Photos tab.${SC().edited().packs ? ' <b style="color:var(--accent)">Edited</b>' : ""}</p><button class="btn btn-w" data-pack-new><i data-lucide="plus"></i>New pack</button></div>
-        <div class="a-prods">${list.map((p, i) => `<div class="a-prod"><img src="${esc(SC().imgSrc((p.imgs[0] || [""])[0]))}" alt="" loading="lazy">
-          <div class="a-prod-info"><b>${esc(p.name)}</b><span>${p.imgs.length} photo${p.imgs.length > 1 ? "s" : ""}${p.id ? " · linked to the shop" : ""}</span></div>
-          <div class="a-prod-acts"><button class="btn btn-o" data-pack-edit="${i}"><i data-lucide="pencil"></i>Edit</button><button class="c-rm" data-pack-up="${i}" aria-label="Move up"${i ? "" : " disabled"}><i data-lucide="arrow-up"></i></button><button class="c-rm" data-pack-del="${i}" aria-label="Delete ${esc(p.name)}"><i data-lucide="trash-2"></i></button></div></div>`).join("") || `<div class="d-empty"><i data-lucide="images"></i><b>No pack</b></div>`}</div>
+        <div class="a-prods">${list.map((p, i) => `<div class="a-prod${p.hidden ? " is-hidden" : ""}"><img src="${esc(SC().imgSrc((p.imgs[0] || [""])[0]))}" alt="" loading="lazy">
+          <div class="a-prod-info"><b>${esc(p.name)}</b><span>${p.hidden ? "Hidden · " : ""}${p.imgs.length} photo${p.imgs.length > 1 ? "s" : ""}${p.id ? " · linked to the shop" : ""}</span></div>
+          <div class="a-prod-acts"><button class="btn btn-o" data-pack-edit="${i}"><i data-lucide="pencil"></i>Edit</button><button class="c-rm a-eye" data-pack-eye="${i}" aria-pressed="${!!p.hidden}" aria-label="${p.hidden ? "Show" : "Hide"} ${esc(p.name)}" title="${p.hidden ? "Hidden · click to show it on the site" : "Hide it from the site"}"><i data-lucide="${p.hidden ? "eye-off" : "eye"}"></i></button><button class="c-rm" data-pack-up="${i}" aria-label="Move up"${i ? "" : " disabled"}><i data-lucide="arrow-up"></i></button><button class="c-rm" data-pack-del="${i}" aria-label="Delete ${esc(p.name)}"><i data-lucide="trash-2"></i></button></div></div>`).join("") || `<div class="d-empty"><i data-lucide="images"></i><b>No pack</b></div>`}</div>
         ${SC().edited().packs ? '<div class="a-save"><button type="button" class="btn btn-o" data-pack-reset><i data-lucide="rotate-ccw"></i>Restore original photos</button></div>' : ""}`;
       icons(); return;
     }
@@ -1061,16 +1062,27 @@
     // Projets
     if (e.target.closest("[data-proj-new]")) { projEdit = { status: "Completed", tech: [] }; renderProjectsAdmin(); return; }
     if (e.target.closest("[data-proj-back]")) { projEdit = null; renderProjectsAdmin(); return; }
-    const pe = e.target.closest("[data-proj-edit]"); if (pe) { projEdit = { ...deep(SC().projects[+pe.dataset.projEdit]), _i: +pe.dataset.projEdit }; renderProjectsAdmin(); return; }
-    const pu = e.target.closest("[data-proj-up]"); if (pu) { const l = deep(SC().projects), i = +pu.dataset.projUp; [l[i - 1], l[i]] = [l[i], l[i - 1]]; try { await saveProjects(l, "Order saved"); } catch (err) { toast(err.message); } renderProjectsAdmin(); return; }
-    const pd = e.target.closest("[data-proj-del]"); if (pd) { const l = deep(SC().projects), i = +pd.dataset.projDel; if (!confirm(`Delete the project ${l[i].t}?`)) return; l.splice(i, 1); try { await saveProjects(l, "Project deleted"); } catch (err) { toast(err.message); } renderProjectsAdmin(); return; }
+    const pe = e.target.closest("[data-proj-edit]"); if (pe) { projEdit = { ...deep(SC().allProjects[+pe.dataset.projEdit]), _i: +pe.dataset.projEdit }; renderProjectsAdmin(); return; }
+    // Œil : masquer ou réafficher sans supprimer
+    const eye = e.target.closest("[data-proj-eye], [data-pack-eye]");
+    if (eye) {
+      const isProj = "projEye" in eye.dataset, i = +(isProj ? eye.dataset.projEye : eye.dataset.packEye), l = deep(isProj ? SC().allProjects : SC().allPacks);
+      l[i].hidden = !l[i].hidden; eye.disabled = true;
+      try {
+        const r = await (isProj ? saveProjects : savePacks)(l, l[i].hidden ? "Hidden from the site" : "Visible on the site");
+        if (r && Array.isArray(r.value) && r.value.some(x => x.hidden === undefined)) toast("Hiding needs the new worker.js on Cloudflare");
+      } catch (err) { toast(err.message); }
+      isProj ? renderProjectsAdmin() : renderPhotosAdmin(); return;
+    }
+    const pu = e.target.closest("[data-proj-up]"); if (pu) { const l = deep(SC().allProjects), i = +pu.dataset.projUp; [l[i - 1], l[i]] = [l[i], l[i - 1]]; try { await saveProjects(l, "Order saved"); } catch (err) { toast(err.message); } renderProjectsAdmin(); return; }
+    const pd = e.target.closest("[data-proj-del]"); if (pd) { const l = deep(SC().allProjects), i = +pd.dataset.projDel; if (!confirm(`Delete the project ${l[i].t}?`)) return; l.splice(i, 1); try { await saveProjects(l, "Project deleted"); } catch (err) { toast(err.message); } renderProjectsAdmin(); return; }
     if (e.target.closest("[data-proj-reset]")) { try { if (await resetSection("projects", "projects")) renderProjectsAdmin(); } catch (err) { toast(err.message); } return; }
     // Photos
     if (e.target.closest("[data-pack-new]")) { packEdit = { imgs: [], id: "" }; renderPhotosAdmin(); return; }
     if (e.target.closest("[data-pack-back]")) { packEdit = null; renderPhotosAdmin(); return; }
-    const ke = e.target.closest("[data-pack-edit]"); if (ke) { packEdit = { ...deep(SC().packs[+ke.dataset.packEdit]), _i: +ke.dataset.packEdit }; renderPhotosAdmin(); return; }
-    const ku = e.target.closest("[data-pack-up]"); if (ku) { const l = deep(SC().packs), i = +ku.dataset.packUp; [l[i - 1], l[i]] = [l[i], l[i - 1]]; try { await savePacks(l, "Order saved"); } catch (err) { toast(err.message); } renderPhotosAdmin(); return; }
-    const kd = e.target.closest("[data-pack-del]"); if (kd) { const l = deep(SC().packs), i = +kd.dataset.packDel; if (!confirm(`Delete the pack ${l[i].name} from the Photos tab?`)) return; l.splice(i, 1); try { await savePacks(l, "Pack deleted"); } catch (err) { toast(err.message); } renderPhotosAdmin(); return; }
+    const ke = e.target.closest("[data-pack-edit]"); if (ke) { packEdit = { ...deep(SC().allPacks[+ke.dataset.packEdit]), _i: +ke.dataset.packEdit }; renderPhotosAdmin(); return; }
+    const ku = e.target.closest("[data-pack-up]"); if (ku) { const l = deep(SC().allPacks), i = +ku.dataset.packUp; [l[i - 1], l[i]] = [l[i], l[i - 1]]; try { await savePacks(l, "Order saved"); } catch (err) { toast(err.message); } renderPhotosAdmin(); return; }
+    const kd = e.target.closest("[data-pack-del]"); if (kd) { const l = deep(SC().allPacks), i = +kd.dataset.packDel; if (!confirm(`Delete the pack ${l[i].name} from the Photos tab?`)) return; l.splice(i, 1); try { await savePacks(l, "Pack deleted"); } catch (err) { toast(err.message); } renderPhotosAdmin(); return; }
     if (e.target.closest("[data-pack-reset]")) { try { if (await resetSection("packs", "photos")) renderPhotosAdmin(); } catch (err) { toast(err.message); } return; }
     const il = e.target.closest("[data-pimg-left]"); if (il) { syncPack(); const g = packEdit.imgs, i = +il.dataset.pimgLeft; [g[i - 1], g[i]] = [g[i], g[i - 1]]; renderPhotosAdmin(); return; }
     const idl = e.target.closest("[data-pimg-del]"); if (idl) { syncPack(); packEdit.imgs.splice(+idl.dataset.pimgDel, 1); renderPhotosAdmin(); return; }
@@ -1113,10 +1125,10 @@
       const btn = e.target.querySelector(".btn-w"); btn.disabled = true;
       try {
         p.universeId = await toUniverse(p.universeId);
-        const l = deep(SC().projects); if (p._i === undefined) l.push(p); else l[p._i] = p;
+        const l = deep(SC().allProjects); if (p._i === undefined) l.push(p); else l[p._i] = p;
         const r = await saveProjects(l, p._i === undefined ? "Project added" : "Project saved");
         // Ancienne version du serveur : elle ignore les photos et le pack
-        if (r && Array.isArray(r.value) && r.value.some(x => !x.shots)) toast("Saved, but game photos and creations need the new worker.js on Cloudflare");
+        if (r && Array.isArray(r.value) && r.value.some(x => !x.shots || x.country === undefined)) toast("Saved, but photos, creations and region need the new worker.js on Cloudflare");
         projEdit = null; renderProjectsAdmin();
       } catch (err) { toast(err.message); btn.disabled = false; }
     }
@@ -1124,13 +1136,13 @@
       e.preventDefault(); syncPack();
       if (!packEdit.name) { toast("Give the pack a name"); return; }
       if (!packEdit.imgs.length) { toast("Add at least one photo"); return; }
-      const l = deep(SC().packs); if (packEdit._i === undefined) l.push(packEdit); else l[packEdit._i] = packEdit;
+      const l = deep(SC().allPacks); if (packEdit._i === undefined) l.push(packEdit); else l[packEdit._i] = packEdit;
       const btn = e.target.querySelector(".btn-w"); btn.disabled = true;
-      const old = packEdit._i === undefined ? null : SC().packs[packEdit._i].name, name = packEdit.name;
+      const old = packEdit._i === undefined ? null : SC().allPacks[packEdit._i].name, name = packEdit.name;
       try {
         await savePacks(l, packEdit._i === undefined ? "Pack added" : "Pack saved");
         // Pack renommé : les projets qui l'utilisent suivent
-        if (old && old !== name && SC().projects.some(p => p.pack === old)) await saveProjects(deep(SC().projects).map(p => p.pack === old ? { ...p, pack: name } : p), "Pack saved");
+        if (old && old !== name && SC().allProjects.some(p => p.pack === old)) await saveProjects(deep(SC().allProjects).map(p => p.pack === old ? { ...p, pack: name } : p), "Pack saved");
         packEdit = null; renderPhotosAdmin(); } catch (err) { toast(err.message); btn.disabled = false; }
     }
   });
@@ -1334,6 +1346,11 @@
 
   /* Accès au compte pour la page (avis) */
   const Account = { get user() { return user; }, isAdmin, signIn, signOut, api, API };
-  window.UI = { toast, bricks, icons, esc, openCart: () => open(cartD), openOrders: () => open(ordersD), openWish: () => open(wishD), openAdmin: () => open(adminD), openInbox: () => open(inboxD),
+  // Étoiles dessinées (identiques sur tous les appareils), nom sans étoiles décoratives, initiale lisible même en lettres spéciales
+  const starSvg = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8Z"/></svg>';
+  const stars = n => `<span class="stars" role="img" aria-label="${n} out of 5">${[1, 2, 3, 4, 5].map(v => `<i class="${v <= n ? "on" : ""}">${starSvg}</i>`).join("")}</span>`;
+  const cleanName = n => String(n || "").replace(/[⭐★☆🌟✨✭✮]\uFE0F?/gu, "").trim() || String(n || "?");
+  const initial = n => ([...String(n || "").normalize("NFKC")].find(c => /[\p{L}\p{N}]/u.test(c)) || "?").toUpperCase();
+  window.UI = { stars, starSvg, cleanName, initial, toast, bricks, icons, esc, openCart: () => open(cartD), openOrders: () => open(ordersD), openWish: () => open(wishD), openAdmin: () => open(adminD), openInbox: () => open(inboxD),
     Chat: { unread: () => unreadItems, open: id => openChat(id, inboxD), signedIn: () => !!user, isAdmin: () => isAdmin() }, setTheme: from => setTheme(root.dataset.theme === "light" ? "dark" : "light", from), Account, Wish };
 })();

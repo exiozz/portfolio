@@ -289,7 +289,7 @@
     <div>
       <div class="kicker rv">Around the world</div>
       <h2 class="title rv" style="margin-top:16px" id="world-title">My work<br>on the map</h2>
-      <p class="subtitle rv" id="world-sub">Spin the globe and click a point. Roblox game numbers are live.</p>
+      <p class="subtitle rv" id="world-sub">Pick a project to see where it's played. Worldwide games light up the whole map, and Roblox numbers are live.</p>
       <div class="faq-filters rv" role="tablist" aria-label="Show on the globe" id="world-mode" style="margin:24px 0 0">
         <button role="tab" aria-pressed="true" data-mode="projects">Projects</button><button role="tab" aria-pressed="false" data-mode="reviews">Reviews</button>
       </div>
@@ -371,7 +371,7 @@
           <div class="socials">
             <a class="social" href="https://discord.gg/rGcdngHsCe"><i data-lucide="message-circle"></i><div><b>Discord</b><span class="live"><span><span data-discord="members">124</span> members</span> <span><span data-discord="online">38</span> online</span></span></div></a>
             <button class="social copy-btn" type="button" data-copy-discord aria-label="Copy my Discord username zo7q"><i class="copy-ic" data-lucide="copy"></i><i class="copy-ok" data-lucide="check"></i><div style="text-align:left"><b>Discord username</b><span data-handle>@zo7q</span></div></button>
-            <a class="social" href="https://www.roblox.com/users/1675753236/profile"><i data-lucide="gamepad-2"></i><div><b>Roblox</b><span>@Noah_646467</span></div></a>
+            <a class="social" href="https://www.roblox.com/users/1675753236/profile"><i data-lucide="gamepad-2"></i><div><b>Roblox</b><span>@diedinsecret</span></div></a>
             <a class="social" href="mailto:tomokari.pro@gmail.com"><i data-lucide="mail"></i><div><b>Email</b><span>Write to me</span></div></a>
             <a class="social full" href="shop.html"><i data-lucide="shopping-bag"></i><div><b>Shop</b><span>My assets</span></div></a>
           </div>
@@ -756,7 +756,7 @@
   const ppAvatar = p => {
     if (p.avatar) return `<img class="pp-av" src="${esc(SiteContent.imgSrc(p.avatar))}" alt="" loading="lazy">`;
     if (p.roblox) { loadRobloxAv(p.roblox); if (robloxAv[p.roblox]) return `<img class="pp-av" src="${esc(robloxAv[p.roblox])}" alt="" loading="lazy">`; }
-    return `<span class="pp-av"${p.roblox ? ` data-rbx-av="${esc(p.roblox)}"` : ""}>${esc(p.name.trim().charAt(0).toUpperCase())}</span>`;
+    return `<span class="pp-av"${p.roblox ? ` data-rbx-av="${esc(p.roblox)}"` : ""}>${esc(UI.initial(p.name))}</span>`;
   };
   const ppCard = (p, rank) => `<article class="pp-card pp-${p.group}">
       ${rank ? `<span class="pp-rank r${rank}">#${rank}</span>` : ""}
@@ -783,7 +783,7 @@
   renderPeople();
 
   document.addEventListener("contentchange", () => {
-    renderProjects(); liveProjects(); renderPeople();
+    renderProjects(); liveProjects(); renderPeople(); if (worldMode === "projects") renderWorld();
     buildPackMenu(); renderPack();
     renderPlans();
     if (typeof renderQuote === "function") { qs.items = qs.items.filter(it => plans[it.cat] && plans[it.cat][it.svc]); if (!plans[qs.browse]) qs.browse = cats[0][0]; renderQuote(); }
@@ -913,7 +913,7 @@
   renderFaq(false);
 
   /* Pays (centre approximatif de chaque pays, pour le globe) */
-  const COUNTRIES = [["AR","Argentina",-35.4,-65.2],["AU","Australia",-25.3,133.8],["AT","Austria",47.5,14.6],["BE","Belgium",50.6,4.6],["BR","Brazil",-10.8,-52.9],["CM","Cameroon",5.7,12.4],["CA","Canada",53.5,-100],["CL","Chile",-33,-71],["CN","China",35.9,104.2],["CO","Colombia",4.6,-74.1],["CI","Côte d'Ivoire",7.5,-5.5],["DK","Denmark",56,9.5],["DZ","Algeria",28,2.6],["EG","Egypt",26.8,30.8],["FI","Finland",64,26],["FR","France",46.6,2.4],["DE","Germany",51.2,10.4],["GR","Greece",39.1,22],["HT","Haiti",19,-72.3],["IN","India",22,79],["ID","Indonesia",-2.5,118],["IE","Ireland",53.2,-8],["IT","Italy",42.8,12.6],["JP","Japan",36.2,138.3],["LU","Luxembourg",49.8,6.1],["MA","Morocco",31.8,-7.1],["MX","Mexico",23.6,-102.5],["NL","Netherlands",52.2,5.5],["NZ","New Zealand",-41.3,174.8],["NG","Nigeria",9.1,8.7],["NO","Norway",61,9],["PH","Philippines",12.9,121.8],["PL","Poland",52,19.4],["PT","Portugal",39.6,-8],["RE","Réunion",-21.1,55.5],["RO","Romania",45.9,24.9],["RU","Russia",61.5,100],["SA","Saudi Arabia",23.9,45.1],["SN","Senegal",14.5,-14.5],["ZA","South Africa",-30.6,22.9],["KR","South Korea",36.5,127.9],["ES","Spain",40.2,-3.7],["SE","Sweden",62,15],["CH","Switzerland",46.8,8.2],["TH","Thailand",15.9,100.9],["TN","Tunisia",34,9.5],["TR","Turkey",39,35],["AE","United Arab Emirates",23.4,53.8],["GB","United Kingdom",54,-2.5],["UA","Ukraine",49,31.4],["US","United States",39.5,-98.4],["VN","Vietnam",16,107.8]];
+  const COUNTRIES = SiteContent.COUNTRIES;
   const countryOf = code => COUNTRIES.find(c => c[0] === code);
   $("#country").innerHTML = `<option value="">Country (optional)</option>` + COUNTRIES.map(([c, n]) => `<option value="${c}">${n}</option>`).join("");
 
@@ -922,7 +922,7 @@
   const Acc = UI.Account;
   let serverReviews = [];
   const allReviews = () => [PINNED, ...serverReviews];
-  const starRow = n => `<span class="stars" aria-label="${n} out of 5">${[1, 2, 3, 4, 5].map(v => `<i class="${v <= n ? "on" : ""}">★</i>`).join("")}</span>`;
+  const starRow = UI.stars;
   let rvSort = "new";
   const heartSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
   const likeBtn = r => {
@@ -936,7 +936,7 @@
     $("#review-avg").textContent = real.length ? avg.toFixed(1) : "—";
     $("#comments").innerHTML = list.map(r => {
       const c = r.c && countryOf(r.c);
-      const av = r.avatar ? `<img class="av" src="${esc(r.avatar)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av',textContent:'${esc(r.n.slice(0, 1).toUpperCase())}'}))">` : `<span class="av">${esc(r.n.replace(/[^a-z0-9]/gi, "").slice(0, 1).toUpperCase() || "?")}</span>`;
+      const av = r.avatar ? `<img class="av" src="${esc(r.avatar)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av',textContent:'${esc(UI.initial(r.n))}'}))">` : `<span class="av">${esc(UI.initial(r.n))}</span>`;
       return `<div class="cmt${r.pin ? " pin" : ""}">${av}<div><b>${esc(r.n)}</b>${r.pin ? '<span class="pinned"><i data-lucide="pin" style="width:10px;height:10px"></i>Pinned</span>' : ""}${c ? `<span class="cmt-c"><i data-lucide="map-pin"></i>${c[1]}</span>` : ""}${r.rating ? starRow(r.rating) : ""}<p>${esc(r.t)}</p></div><div class="cmt-acts">${r.pin ? "" : likeBtn(r)}</div></div>`;
     }).join("");
     icons();
@@ -945,7 +945,7 @@
     try {
       // Connecté : on envoie la session pour savoir quels avis on a déjà aimés
       const d = Acc.user ? await Acc.api("/api/reviews") : await (await fetch(Acc.API + "/api/reviews")).json();
-      serverReviews = (Array.isArray(d) ? d : []).map(x => ({ n: x.name || "?", t: x.text || "", rating: +x.rating || 0, avatar: x.avatar || "", discordId: x.discordId, c: x.country || null, at: x.timestamp, likes: +x.likes || 0, liked: !!x.liked }));
+      serverReviews = (Array.isArray(d) ? d : []).map(x => ({ n: UI.cleanName(x.name), t: x.text || "", rating: +x.rating || 0, avatar: x.avatar || "", discordId: x.discordId, c: x.country || null, at: x.timestamp, likes: +x.likes || 0, liked: !!x.liked }));
     } catch (e) { /* serveur injoignable : on garde la liste vide */ }
     renderReviews(); if (worldMode === "reviews") renderWorld();
     if (serverReviews.length) {
@@ -957,7 +957,7 @@
   // Formulaire : visible une fois connecté avec Discord
   let rating = 5;
   const STAR_WORDS = ["", "Bad", "Okay", "Good", "Great", "Excellent"];
-  const paintStars = () => { $("#stars-pick").innerHTML = `<span class="sp-stars">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" aria-checked="${v === rating}" aria-label="${v} star${v > 1 ? "s" : ""}" data-star="${v}" class="${v <= rating ? "on" : ""}">★</button>`).join("")}</span><span class="sp-lbl" id="sp-lbl">${rating}/5 · ${STAR_WORDS[rating]}</span>`; };
+  const paintStars = () => { $("#stars-pick").innerHTML = `<span class="sp-stars">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" aria-checked="${v === rating}" aria-label="${v} star${v > 1 ? "s" : ""}" data-star="${v}" class="${v <= rating ? "on" : ""}">${UI.starSvg}</button>`).join("")}</span><span class="sp-lbl" id="sp-lbl">${rating}/5 · ${STAR_WORDS[rating]}</span>`; };
   paintStars();
   $("#stars-pick").addEventListener("click", e => { const b = e.target.closest("[data-star]"); if (b) { rating = +b.dataset.star; paintStars(); const n = $(`#stars-pick [data-star="${rating}"]`); n && n.focus({ preventScroll: true }); n && n.animate && n.animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 320, easing: "cubic-bezier(.34, 1.56, .64, 1)" }); } });
   // aperçu au survol : les étoiles jusqu'à celle survolée s'allument
@@ -1027,16 +1027,24 @@
   }
 
   /* Globe : deux catégories, Projets et Avis */
-  const PROJECTS = [
-    { name: "Exiozz · base", place: "France", lat: 46.6, lon: 2.4, desc: "Where everything is built: scripts, builds, GFX, websites and Discord bots.", tags: ["Roblox", "Web", "GFX", "Discord"] },
-    { name: "Bomb Duels", place: "Roblox arena game", at: 0, desc: "Roblox arena game with a smooth movement system.", tags: ["Lua", "Movement system", "Arena"], universeId: (projects[0] || {}).universeId }
-    // Ajoute tes clients : { name: "Client project", place: "Montreal, Canada", lat: 45.5, lon: -73.57, desc: "…", tags: ["Lua"], universeId: 1234567890 },
-  ];
-  let worldMode = "projects", globe = null, list = [], markers = [];
+  // Les projets viennent de l'espace admin. Un jeu mondial colorie toute la carte, un jeu lié à un pays colorie ce pays ;
+  // chaque projet a sa couleur, et les jeux mondiaux se relaient sur le globe tant que rien n'est sélectionné.
+  const BASE = { name: "Exiozz · base", place: "France", country: "FR", desc: "Where everything is built: scripts, builds, GFX, websites and Discord bots.", tags: ["Roblox", "Web", "GFX", "Discord"] };
+  const TINTS = ["#ff5a1f", "#5b9df5", "#3fcf74", "#b57bff", "#f5c542", "#ff5d7a", "#2ec4c6"];
+  let worldMode = "projects", globe = null, list = [], markers = [], picked = -1, turn = 0;
   const build = () => {
     if (worldMode === "projects") {
-      list = PROJECTS.map((p, i) => ({ ...p, marker: typeof p.lat === "number" ? p : PROJECTS[p.at] }));
-      markers = PROJECTS.filter(p => typeof p.lat === "number");
+      const byC = new Map();
+      list = [BASE, ...projects.map(p => ({ name: p.t, country: p.country, desc: p.short || p.d || "", tags: p.tech || [], universeId: p.universeId }))].map((p, i) => {
+        const c = p.country && countryOf(p.country);
+        const it = { ...p, color: i ? TINTS[(i - 1) % TINTS.length] : "#9a9a9a", global: !c, place: c ? c[1] : "Worldwide", marker: null };
+        if (c) {
+          if (!byC.has(c[0])) byC.set(c[0], { name: c[1], lat: c[2], lon: c[3], count: 0 });
+          it.marker = byC.get(c[0]); it.marker.count++;
+        }
+        return it;
+      });
+      markers = [...byC.values()];
     } else {
       const reviews = allReviews().filter(r => !r.pin);
       const byC = new Map();
@@ -1047,21 +1055,46 @@
       if (none) list.push({ name: "No country", place: `${none} review${none > 1 ? "s" : ""}`, none: true, reviews: reviews.filter(r => !r.c) });
     }
   };
+  // Coloriage du globe selon ce qui est sélectionné
+  const paintGlobe = () => {
+    const p = list[picked], worldwide = list.map((x, i) => i).filter(i => list[i].global);
+    let on = -1, spec = {};
+    const pt = (x, color, a) => ({ lon: x.marker.lon, lat: x.marker.lat, name: x.marker.name, color, a });
+    if (worldMode === "reviews") {
+      // Plus un pays a d'avis, plus sa couleur est forte
+      spec.points = list.filter(x => x.marker && (!p || !p.marker || x === p)).map(x => pt(x, TINTS[0], x === p ? .6 : Math.min(.55, .2 + x.count * .07)));
+    } else if (p) {
+      if (p.global) { on = picked; spec.all = p.color; } else spec.points = [pt(p, p.color, .5)];
+    } else {
+      if (worldwide.length) { on = worldwide[turn % worldwide.length]; spec.all = list[on].color; }
+      spec.points = list.filter(x => x.marker).map(x => pt(x, x.color, .4));
+    }
+    $$("[data-place]").forEach(b => b.classList.toggle("on", +b.dataset.place === on));
+    if (globe) globe.setTint(spec);
+  };
+  setInterval(() => { if (!document.hidden && picked < 0 && worldMode === "projects") { turn++; paintGlobe(); } }, 5000);
+  // Clic sur un point du globe : plusieurs projets dans le même pays défilent à chaque clic
+  const onMarker = m => {
+    const same = list.map((x, i) => i).filter(i => list[i].marker === markers[m]);
+    showItem(same[(same.indexOf(picked) + 1) % same.length]);
+  };
   const showItem = i => {
     const p = list[i]; if (!p) return;
+    picked = i; paintGlobe();
     $$("[data-place]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.place === i));
     $("#place-card").innerHTML = p.reviews
       ? `<div class="pop-card"><b>${esc(p.name)}</b><div class="pop-reviews">${p.reviews.slice(0, 6).map(r => `<p><span>${esc(r.n)}</span>${esc(r.t)}</p>`).join("")}${p.reviews.length > 6 ? `<p class="mono">+${p.reviews.length - 6} more</p>` : ""}</div></div>`
-      : `<div class="pop-card"><b>${p.name}</b><p>${p.desc}</p><div class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div></div>`;
+      : `<div class="pop-card"><b>${esc(p.name)}</b><p>${esc(p.desc)}</p><div class="tags">${p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>`;
   };
   const renderWorld = () => {
     build();
     $("#world-title").innerHTML = worldMode === "projects" ? "My work<br>on the map" : "Reviews<br>by country";
-    $("#world-sub").textContent = worldMode === "projects" ? "Spin the globe and click a point. Roblox game numbers are live." : "Where my clients come from. Choosing a country when posting a review is optional.";
-    $("#places").innerHTML = list.map((p, i) => `<button class="place" aria-pressed="false" data-place="${i}"><span class="place-dot${p.none ? " muted" : ""}"></span><span><b>${esc(p.name)}</b><small>${esc(p.place)}</small></span><span class="stat-live" data-live="${i}"></span></button>`).join("")
+    $("#world-sub").textContent = worldMode === "projects" ? "Pick a project to see where it's played. Worldwide games light up the whole map, and Roblox numbers are live." : "Where my clients come from. Choosing a country when posting a review is optional.";
+    $("#places").innerHTML = list.map((p, i) => `<button class="place" aria-pressed="false" data-place="${i}"><span class="place-dot${p.none ? " muted" : ""}"${p.color ? ` style="--dot:${p.color}"` : ""}></span><span><b>${esc(p.name)}</b><small>${esc(p.place)}</small></span><span class="stat-live" data-live="${i}"></span></button>`).join("")
       || `<p class="d-note">No review with a country yet. Be the first — pick yours when posting a review below.</p>`;
-    $("#place-card").innerHTML = "";
-    if (globe) globe.setMarkers(markers, m => showItem(list.findIndex(x => x.marker === markers[m])));
+    $("#place-card").innerHTML = ""; picked = -1;
+    if (globe) globe.setMarkers(markers, onMarker);
+    paintGlobe();
     liveRoblox();
   };
   $("#world-mode").addEventListener("click", e => {
@@ -1075,8 +1108,11 @@
   });
   $("#places").addEventListener("click", e => {
     const b = e.target.closest("[data-place]"); if (!b) return;
-    const i = +b.dataset.place; showItem(i);
-    const m = list[i].marker; if (globe && m) globe.focus(markers.indexOf(m));
+    const i = +b.dataset.place;
+    // Un second clic enlève la sélection
+    if (i === picked) { picked = -1; b.setAttribute("aria-pressed", "false"); $("#place-card").innerHTML = ""; if (globe) globe.clear(); paintGlobe(); return; }
+    showItem(i);
+    const m = list[i].marker; if (globe) { globe.clear(); if (m) globe.focus(markers.indexOf(m)); }
   });
   // Joueurs et visites en direct (miroir public de l'API Roblox, qui autorise le navigateur)
   async function liveRoblox() {
@@ -1094,8 +1130,8 @@
   loadReviews();
   const startGlobe = () => {
     if (!window.Globe || !window.d3 || !window.topojson) { $("#globe-loading").textContent = "Globe unavailable offline"; return; }
-    Globe.mount($("#globe"), { markers, onSelect: m => showItem(list.findIndex(x => x.marker === markers[m])) })
-      .then(g => { globe = g; $("#globe-loading").remove(); })
+    Globe.mount($("#globe"), { markers, onSelect: onMarker })
+      .then(g => { globe = g; globe.setMarkers(markers, onMarker); paintGlobe(); $("#globe-loading").remove(); })
       .catch(() => { $("#globe-loading").textContent = "Globe unavailable offline"; });
   };
   const gIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { gIO.disconnect(); startGlobe(); } }, { rootMargin: "400px" });
@@ -1445,7 +1481,7 @@
   /* Mon avatar Roblox à jour (badge, About me, contact) : demandé à Roblox à chaque visite.
      Les images img/avatar*.png restent affichées si Roblox ne répond pas. */
   {
-    const MY_ID = 1675753236, MY_NAME = "Noah_646467";
+    const MY_ID = 1675753236, MY_NAME = "diedinsecret";
     const thumb = async (kind, size, tries = 3) => {
       const res = await fetch(`https://thumbnails.roproxy.com/v1/users/${kind}?userIds=${MY_ID}&size=${size}&format=Png&isCircular=false`);
       const t = res.ok && ((await res.json()).data || [])[0];

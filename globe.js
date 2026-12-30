@@ -1,16 +1,36 @@
 /*
  * Exiozz — globe 3D interactif (d3-geo + world-atlas), dessiné dans un <canvas>.
  * Globe.mount(canvas, { markers, onSelect }) → { focus(i) }
+ * setTint({ all, points }) colorie en transparent toute la carte (all : couleur) ou des pays (points : { lon, lat, color, a }).
  * Chaque marqueur : { name, place, lat, lon, ... } — les champs en plus sont rendus par la page.
  */
 (() => {
-  const LAND_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json";
+  const LAND_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   async function mount(canvas, { markers = [], onSelect = () => {} } = {}) {
     const ctx = canvas.getContext("2d");
     const topo = await (await fetch(LAND_URL)).json();
     const land = topojson.feature(topo, topo.objects.land);
+    const countries = topojson.feature(topo, topo.objects.countries).features;
+    const borders = topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
+    // Coloriage : chaque teinte glisse doucement vers sa cible
+    const found = new Map(), tints = new Map();
+    const world = { rgb: [255, 90, 31], to: [255, 90, 31], a: 0, ta: 0 };
+    const rgbOf = c => { const k = d3.rgb(c); return [k.r, k.g, k.b]; };
+    const countryAt = (lon, lat, name) => { const k = lon + "," + lat; if (!found.has(k)) found.set(k, countries.find(f => d3.geoContains(f, [lon, lat])) || countries.find(f => f.properties.name === name) || null); return found.get(k); };
+    const setTint = ({ all = null, points = [] } = {}) => {
+      world.ta = all ? .26 : 0;
+      if (all) { world.to = rgbOf(all); if (world.a < .01) world.rgb = world.to.slice(); }
+      tints.forEach(t => { t.ta = 0; });
+      points.forEach(p => {
+        const f = countryAt(p.lon, p.lat, p.name); if (!f) return;
+        const t = tints.get(f) || { rgb: rgbOf(p.color), a: 0 };
+        t.to = rgbOf(p.color); t.ta = p.a || .35; tints.set(f, t);
+      });
+    };
+    const ease = t => { const k = reduce ? 1 : .06; t.a += (t.ta - t.a) * k; t.rgb = t.rgb.map((v, i) => v + (t.to[i] - v) * k); };
+    const rgba = (t, a = t.a) => `rgba(${t.rgb.map(Math.round).join(",")},${a.toFixed(3)})`;
 
     // Points sur les terres : on dessine les terres à plat une fois, puis on lit les pixels (rapide)
     const mw = 720, mh = 360, mask = document.createElement("canvas");
@@ -64,6 +84,16 @@
       ctx.clearRect(0, 0, size, size);
       ctx.beginPath(); path({ type: "Sphere" }); ctx.fillStyle = colors.sphere; ctx.fill();
       ctx.beginPath(); path(grat); ctx.strokeStyle = colors.grid; ctx.lineWidth = .6; ctx.stroke();
+      ease(world);
+      if (world.a > .005) {
+        ctx.beginPath(); path(land); ctx.fillStyle = rgba(world); ctx.fill();
+        ctx.beginPath(); path(borders); ctx.strokeStyle = rgba(world, world.a * 1.6); ctx.lineWidth = .7; ctx.stroke();
+      }
+      tints.forEach((t, f) => {
+        ease(t); if (t.ta === 0 && t.a < .005) { tints.delete(f); return; }
+        ctx.beginPath(); path(f); ctx.fillStyle = rgba(t); ctx.fill();
+        ctx.strokeStyle = rgba(t, Math.min(1, t.a * 2)); ctx.lineWidth = 1; ctx.stroke();
+      });
       ctx.fillStyle = colors.dot;
       const s = Math.max(1, size / 520);
       for (const [lon, lat] of dots) {
@@ -140,7 +170,7 @@
     const select = i => { selected = i; focus(i); onSelect(i); };
     const setMarkers = (list, cb) => { markers = list; selected = -1; hover = -1; if (cb) onSelect = cb; };
     canvas.style.cursor = "grab";
-    return { focus, select, setMarkers, clear: () => { selected = -1; } };
+    return { focus, select, setMarkers, setTint, clear: () => { selected = -1; } };
   }
 
   window.Globe = { mount };

@@ -605,7 +605,8 @@ html[data-theme="light"] { --globe-bg: #ffffff; --globe-grid: rgba(0,0,0,.12); -
 .place { width: 100%; display: grid; grid-template-columns: 12px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: left; transition: border-color .25s var(--ease), background-color .25s var(--ease), transform .25s var(--ease); }
 .place:hover { border-color: var(--line-2); transform: translateX(3px); }
 .place[aria-pressed="true"] { border-color: var(--accent); background: var(--card-2); }
-.place-dot { width: 10px; height: 10px; border-radius: 5px; background: var(--accent); box-shadow: 0 0 0 4px rgba(255, 90, 31, .16); }
+.place-dot { --dot: var(--accent); width: 10px; height: 10px; border-radius: 5px; background: var(--dot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--dot) 18%, transparent); transition: box-shadow .5s var(--ease); }
+.place.on .place-dot { box-shadow: 0 0 0 7px color-mix(in srgb, var(--dot) 30%, transparent); }
 .place b { display: block; font-weight: 600; font-size: 14px; }
 .place small { font: 400 11px/1.5 var(--mono); color: var(--ink-4); }
 .place .stat-live { font: 500 12px/1 var(--mono); color: var(--ink-2); white-space: nowrap; }
@@ -1420,10 +1421,18 @@ html[data-theme="light"] .btn-w::after, html[data-theme="light"] .nav-shop::afte
 .pp-cta div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
 .a-person > img, .a-pav { width: 52px !important; height: 52px !important; justify-self: center; border-radius: 50% !important; object-fit: cover; }
 .a-pav { display: grid; place-items: center; background: var(--raised); font: 700 19px/1 var(--display); color: var(--ink-2); }
+
+.a-eye:hover { color: var(--ink); }
+.a-eye[aria-pressed="true"] { color: var(--accent); }
 .a-img-round img { border-radius: 50%; object-fit: cover; }
 .a-n { font: 400 11px/1 var(--mono); opacity: .55; margin-left: 2px; }
 
 /* ===== Choix de la note (avis) ===== */
+.stars { display: inline-flex; gap: 2px; margin-left: 10px; vertical-align: -2px; }
+.stars i { display: block; color: var(--line-2); }
+.stars i.on { color: #ffc53d; }
+.stars svg { display: block; width: 14px; height: 14px; }
+.stars-pick button svg { width: 24px; height: 24px; }
 .stars-pick { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
 .sp-stars { display: inline-flex; gap: 2px; }
 .stars-pick button { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; font-size: 26px; line-height: 1; color: var(--line-2); transition: color .15s var(--ease), transform .15s var(--ease), background-color .15s var(--ease); }

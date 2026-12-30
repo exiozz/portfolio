@@ -200,7 +200,8 @@
   });
 
   // Contenu ajouté plus tard (galerie, coulisses, catalogue…)
-  new MutationObserver(() => { clearTimeout(watchImgs.t); watchImgs.t = setTimeout(() => { watchImgs(); watchPops(); }, 60); }).observe(document.body, { childList: true, subtree: true });
+  // (les simples changements de texte, comme le mot qui s'écrit en haut, sont ignorés)
+  new MutationObserver(ms => { if (!ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) return; clearTimeout(watchImgs.t); watchImgs.t = setTimeout(() => { watchImgs(); watchPops(); }, 60); }).observe(document.body, { childList: true, subtree: true });
 
   /* Parallaxe douce dans le haut de page */
   const para = [...document.querySelectorAll("[data-parallax]")];

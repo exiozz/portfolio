@@ -28,9 +28,10 @@
 <meta name="twitter:image" content="https://exiozz.xyz/img/og-home.jpg">
 <link rel="sitemap" type="application/xml" href="sitemap.xml">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://exiozz.xyz/#exiozz", "name": "Exiozz", "jobTitle": "Roblox Developer", "url": "https://exiozz.xyz/", "image": "https://exiozz.xyz/img/avatar-bust.png", "description": "Roblox developer: custom games and systems in Lua, 3D models, UI, GFX, Discord bots and websites.", "knowsAbout": ["Roblox", "Luau", "Lua", "Roblox Studio", "Game development", "Blender", "UI design", "JavaScript", "Discord bots", "Web development"], "sameAs": ["https://www.roblox.com/users/1675753236/profile", "https://discord.gg/rGcdngHsCe"]}, {"@type": "WebSite", "@id": "https://exiozz.xyz/#site", "url": "https://exiozz.xyz/", "name": "Exiozz — Roblox Developer", "publisher": {"@id": "https://exiozz.xyz/#exiozz"}, "inLanguage": "en"}, {"@type": "ProfessionalService", "name": "Exiozz — Roblox development", "url": "https://exiozz.xyz/", "image": "https://exiozz.xyz/img/og-home.jpg", "provider": {"@id": "https://exiozz.xyz/#exiozz"}, "areaServed": "Worldwide", "priceRange": "€3 – €80+", "serviceType": ["Roblox game development", "Roblox scripting", "Roblox builds", "3D modeling", "UI/UX design", "GFX", "Discord bots", "Websites"]}]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/geist-latin-v5.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/unbounded-latin-v12.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-mono-latin-v6.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/site.css">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
@@ -146,7 +147,7 @@
         <div class="badge" id="badge">
           <span class="badge-hole"></span>
           <div class="badge-photo">
-            <img src="img/avatar.png" alt="" draggable="false">
+            <img src="img/avatar.webp" alt="" draggable="false">
             <div class="badge-name">Exiozz</div>
             <div class="badge-role">Roblox &amp; Web Dev</div>
           </div>
@@ -171,7 +172,7 @@
         </div>
       </div>
       <a class="portrait rv" href="https://www.roblox.com/users/1675753236/profile" aria-label="My Roblox profile">
-        <img src="img/avatar-bust.png" alt="Exiozz's Roblox avatar" data-my-bust>
+        <img src="img/avatar-bust.webp" alt="Exiozz's Roblox avatar" data-my-bust>
       </a>
     </div>
     <div class="stats">
@@ -332,7 +333,7 @@
       <h2 class="title rv" style="margin-top:16px">Frequently<br>asked</h2>
       <p class="subtitle rv">Everything people ask me before starting a project or buying an asset.</p>
       <div class="ask rv">
-        <img src="img/avatar-bust.png" alt="" class="ask-av" data-my-bust>
+        <img src="img/avatar-bust.webp" alt="" class="ask-av" data-my-bust>
         <div><b>Another question?</b><span>Message me directly, I'll answer on Discord or by email.</span></div>
         <div class="btns" style="margin-top:4px">
           <a class="btn btn-w" href="https://discord.gg/rGcdngHsCe"><i data-lucide="message-circle"></i>Discord</a>
@@ -404,7 +405,7 @@
 <section class="badge-me" id="badge-me" aria-labelledby="bm-title">
   <div class="wrap">
     <div class="bm-box">
-      <img class="bm-av" id="bm-av" src="img/avatar-bust.png" alt="">
+      <img class="bm-av" id="bm-av" src="img/avatar-bust.webp" alt="">
       <div class="bm-txt"><b id="bm-title">Put your avatar on the badge</b><span>Type your Roblox username and you're hanging at the top of the page. Share the link with your friends.</span></div>
       <form class="bm-form" id="bm-form" novalidate>
         <label class="sr" for="bm-in">Roblox username</label>
@@ -436,11 +437,8 @@
 <script src="ui.js"></script>
 <script src="extras.js"></script>
 <script src="community.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="globe.js"></script>
 <script src="motion.js" defer></script>
-<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script src="vendor/icons.js"></script>
 <script>
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -527,19 +525,28 @@
     tiltV += ((target - tilt) * 70 - tiltV * 13) * dt;
     tilt += tiltV * dt;
   };
+  let lastD = "", lastTr = "";
   const draw = () => {
     const dx = pos.x - anchor.x, dy = pos.y - anchor.y, len = Math.hypot(dx, dy);
     const slack = Math.max(0, L - len);
     const cx = anchor.x + dx / 2 - dy / (len || 1) * slack * .15, cy = anchor.y + dy / 2 + slack * .9;
     const d = `M${anchor.x.toFixed(1)} ${anchor.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${pos.x.toFixed(1)} ${pos.y.toFixed(1)}`;
-    ropePath.setAttribute("d", d); ropeEdge.setAttribute("d", d);
-    wrap.style.transform = `translate3d(${pos.x.toFixed(2)}px, ${pos.y.toFixed(2)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+    // Badge immobile : rien à redessiner
+    if (d !== lastD) { lastD = d; ropePath.setAttribute("d", d); ropeEdge.setAttribute("d", d); }
+    const tr = `translate3d(${pos.x.toFixed(2)}px, ${pos.y.toFixed(2)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+    if (tr !== lastTr) { lastTr = tr; wrap.style.transform = tr; }
   };
   if (reduce) { pos = { x: anchor.x, y: anchor.y + L + GRAV / STRETCH }; draw(); badge.style.cursor = "default"; }
   else {
     let last = performance.now(), acc = 0;
-    const loop = now => { acc += Math.min(.05, (now - last) / 1000); last = now; while (acc >= DT) { step(DT); acc -= DT; } draw(); requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
+    const loop = now => { acc += Math.min(.05, (now - last) / 1000); last = now; while (acc >= DT) { step(DT); acc -= DT; } draw(); raf = requestAnimationFrame(loop); };
+    let raf = requestAnimationFrame(loop), away = 0;
+    // Hors de l'écran : en pause, puis on rattrape le temps passé d'un coup au retour
+    new IntersectionObserver(es => {
+      const on = es[es.length - 1].isIntersecting, now = performance.now();
+      if (!on && !drag) { if (!away) { away = now; cancelAnimationFrame(raf); } }
+      else if (away) { for (let n = Math.min(1800, (now - away) / 1000 / DT); n > 0; n--) step(DT); away = 0; last = now; draw(); raf = requestAnimationFrame(loop); }
+    }, { rootMargin: "200px" }).observe($("#home"));
   }
 
   /* Apparition au scroll : motion.js enchaîne les éléments un par un, dans l'ordre de la page */
@@ -605,7 +612,7 @@
   let packIdx = 0;
   const dd = $("#dd"), ddBtn = $("#dd-btn"), ddMenu = $("#dd-menu");
   const src = f => SiteContent.imgSrc(f);
-  const buildPackMenu = () => { ddMenu.innerHTML = packs.map((p, i) => `<li><button role="option" data-pack="${i}" aria-selected="${i === packIdx}"><img src="${esc(src((p.imgs[0] || [""])[0]))}" alt=""><span><b>${esc(p.name)}</b><small>${count(p)}</small></span><i class="tick" data-lucide="check"></i></button></li>`).join(""); icons(); };
+  const buildPackMenu = () => { ddMenu.innerHTML = packs.map((p, i) => `<li><button role="option" data-pack="${i}" aria-selected="${i === packIdx}"><img src="${esc(src((p.imgs[0] || [""])[0]))}" alt="" loading="lazy"><span><b>${esc(p.name)}</b><small>${count(p)}</small></span><i class="tick" data-lucide="check"></i></button></li>`).join(""); icons(); };
   buildPackMenu();
   const renderPack = () => {
     if (!packs.length) { $("#gallery").innerHTML = ""; $("#dd-name").textContent = "No photos yet"; $("#dd-meta").textContent = ""; $("#photo-desc").textContent = ""; return; }
@@ -719,7 +726,7 @@
     if (p.universeId) { liveProjects(); loadShots(p.universeId).then(() => { if (openProj === p) paintShots(); }).catch(() => {}); }
     $("#modal-cta").addEventListener("click", () => modal.classList.remove("open"));
   });
-  liveProjects(); setInterval(liveProjects, 30000);
+  liveProjects(); setInterval(() => { if (!document.hidden) liveProjects(); }, 30000);
   const closeModal = () => modal.classList.remove("open");
   $("#modal-close").addEventListener("click", closeModal);
   modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
@@ -1127,16 +1134,18 @@
       d.forEach(g => { const hit = ids.find(([u]) => u === g.id); const el = hit && $(`[data-live="${hit[1]}"]`); if (el) el.innerHTML = `<span class="live">${fmtN(g.playing)} playing</span><br><small>${fmtN(g.visits)} visits</small>`; });
     } catch (e) { /* miroir indisponible */ }
   }
-  setInterval(liveRoblox, 60000);
+  setInterval(() => { if (!document.hidden) liveRoblox(); }, 60000);
   renderWorld();
   loadReviews();
+  // Le globe et ses bibliothèques ne se chargent qu'à l'approche de la section
+  const loadScript = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   const startGlobe = () => {
-    if (!window.Globe || !window.d3 || !window.topojson) { $("#globe-loading").textContent = "Globe unavailable offline"; return; }
-    Globe.mount($("#globe"), { markers, onSelect: onMarker })
+    Promise.all([loadScript("vendor/globe-libs.js"), loadScript("globe.js")])
+      .then(() => Globe.mount($("#globe"), { markers, onSelect: onMarker }))
       .then(g => { globe = g; globe.setMarkers(markers, onMarker); paintGlobe(); $("#globe-loading").remove(); })
       .catch(() => { $("#globe-loading").textContent = "Globe unavailable offline"; });
   };
-  const gIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { gIO.disconnect(); startGlobe(); } }, { rootMargin: "400px" });
+  const gIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { gIO.disconnect(); startGlobe(); } }, { rootMargin: "1200px" });
   gIO.observe($("#globe"));
 
   /* Formulaire de contact : ouvre l'email pré-rempli */
@@ -1431,7 +1440,7 @@
   /* Badge perso : l'avatar Roblox du visiteur prend la place du mien */
   const BADGE_KEY = "exiozz-badge";
   const badgeImg = $("#badge .badge-photo img"), badgeName = $("#badge .badge-name"), badgeRole = $("#badge .badge-role");
-  const DEFAULT_BADGE = { img: badgeImg.getAttribute("src"), bust: "img/avatar-bust.png", name: badgeName.textContent, role: badgeRole.innerHTML };
+  const DEFAULT_BADGE = { img: badgeImg.getAttribute("src"), bust: "img/avatar-bust.webp", name: badgeName.textContent, role: badgeRole.innerHTML };
   const fetchAvatar = async u => {
     try { const r = await fetch(`${UI.Account.API}/api/roblox-avatar?u=${encodeURIComponent(u)}`); const d = await r.json().catch(() => ({})); if (r.ok) return d; if (r.status === 404 || r.status === 400) throw new Error(d.error ? "No Roblox player with this username" : "Not found"); } catch (e) { if (/Roblox player|Not found/.test(e.message)) throw e; }
     // Repli : miroir public de l'API Roblox

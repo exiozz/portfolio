@@ -28,9 +28,10 @@
 <meta name="twitter:image" content="https://exiozz.xyz/img/og-shop.jpg">
 <link rel="sitemap" type="application/xml" href="sitemap.xml">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"Exiozz Asset Shop","itemListElement":[{"@type":"ListItem","position":1,"item":{"@type":"Product","name":"UI Kit — Dark Modern","description":"A sleek dark interface kit: menus, HUD, inventory, shop, notifications.","image":"https://exiozz.xyz/img/ui-dark-modern.webp","sku":"modern-school-ui","category":"UI Kits","brand":{"@type":"Brand","name":"Exiozz"},"url":"https://exiozz.xyz/shop.html?product=modern-school-ui","offers":{"@type":"Offer","price":"3","priceCurrency":"EUR","availability":"https://schema.org/InStock","url":"https://exiozz.xyz/shop.html?product=modern-school-ui"}}},{"@type":"ListItem","position":2,"item":{"@type":"Product","name":"HUD & Quests Pack","description":"Adventure game UI pack: compass, working minimap, quest tracker, notifications and health bars.","image":"https://exiozz.xyz/img/hud.webp","sku":"hud-quest-pack","category":"UI Kits","brand":{"@type":"Brand","name":"Exiozz"},"url":"https://exiozz.xyz/shop.html?product=hud-quest-pack","offers":{"@type":"Offer","price":"5","priceCurrency":"EUR","availability":"https://schema.org/InStock","url":"https://exiozz.xyz/shop.html?product=hud-quest-pack"}}},{"@type":"ListItem","position":3,"item":{"@type":"Product","name":"Lava Mounts Pack","description":"Rigged lava dragon and horse, summoning bell and fire portal — ready for Roblox.","image":"https://exiozz.xyz/img/lava-cover.jpg","sku":"lava-mounts-pack","category":"3D Models","brand":{"@type":"Brand","name":"Exiozz"},"url":"https://exiozz.xyz/shop.html?product=lava-mounts-pack","offers":{"@type":"Offer","price":"12","priceCurrency":"EUR","availability":"https://schema.org/InStock","url":"https://exiozz.xyz/shop.html?product=lava-mounts-pack"}}},{"@type":"ListItem","position":4,"item":{"@type":"Product","name":"Stylized Forest Pack","description":"18 stylized nature assets: trees, bushes, rocks, mushrooms, flowers… ready for Roblox.","image":"https://exiozz.xyz/img/forest.jpg","sku":"stylized-forest-pack","category":"3D Models","brand":{"@type":"Brand","name":"Exiozz"},"url":"https://exiozz.xyz/shop.html?product=stylized-forest-pack","offers":{"@type":"Offer","price":"8","priceCurrency":"EUR","availability":"https://schema.org/InStock","url":"https://exiozz.xyz/shop.html?product=stylized-forest-pack"}}}]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/geist-latin-v5.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/unbounded-latin-v12.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-mono-latin-v6.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/site.css">
 <link rel="stylesheet" href="theme.css">
 <style>
 .s-hero { padding: 150px 0 72px; }
@@ -238,7 +239,7 @@
       <h2 class="title rv" style="margin-top:16px">Before<br>you buy</h2>
       <p class="subtitle rv">Delivery, license, updates: everything you need to know.</p>
       <div class="ask rv">
-        <img src="img/avatar-bust.png" alt="" class="ask-av">
+        <img src="img/avatar-bust.webp" alt="" class="ask-av">
         <div><b>Another question?</b><span>Message me on Discord, <span class="live" style="display:inline-flex"><span data-discord="online">38</span>&nbsp;members online</span> right now.</span></div>
         <div class="btns"><a class="btn btn-w" href="https://discord.gg/rGcdngHsCe"><i data-lucide="message-circle"></i>Discord</a><button class="btn btn-o copy-btn" data-copy-discord type="button"><i class="copy-ic" data-lucide="copy"></i><i class="copy-ok" data-lucide="check"></i><span class="copy-lbl">Copy @zo7q</span></button><a class="btn btn-o" href="mailto:tomokari.pro@gmail.com"><i data-lucide="mail"></i>Email</a></div>
       </div>
@@ -274,7 +275,7 @@
 <script src="ui.js"></script>
 <script src="extras.js"></script>
 <script src="motion.js" defer></script>
-<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script src="vendor/icons.js"></script>
 <script>
 (() => {
   const $ = (s, r = document) => r.querySelector(s);

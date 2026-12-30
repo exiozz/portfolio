@@ -9,7 +9,7 @@
  *  - Avis clients, notes des assets, liste d'envies, disponibilités
  *  - Activité récente anonyme, avatar Roblox pour le badge de l'accueil
  *  - Communauté : mur d'idées, réactions, compteur en direct
- *  - Codes promo, catalogue du shop, tarifs, projets et photos gérés depuis l'espace admin
+ *  - Codes promo, catalogue du shop, tarifs, projets, photos et vidéos gérés depuis l'espace admin
  *  - Récupération automatique des avis et commandes de l'ancien serveur
  *
  * À coller tel quel dans l'éditeur Cloudflare (Workers → ton worker → Edit code).
@@ -166,6 +166,8 @@ const publicOrder = (o) => ({ ...o, files: liveFiles(o).map((f) => ({ id: f.id, 
 const partKey = (id, i) => `file:${id}:${i}`;
 const shotKey = (id) => `shot:${id}`;           // captures de la vitrine des clients
 const SHOT_MAX_BYTES = 2 * 1048576;
+const videoKey = (id) => `video:${id}`;         // vidéos des packs de photos
+const VIDEO_MAX_BYTES = 20 * 1048576;           // une valeur KV ne dépasse pas 25 Mo
 const fromB64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
 const libKey = (id, i) => `lib:${id}:${i}`;
 // Un fichier de commande peut pointer vers un fichier de la bibliothèque (champ lib)
@@ -216,7 +218,16 @@ async function storageUsed(env) {
   let used = 0;
   for (const files of Object.values(await getVal(env, 'library', {}))) for (const f of files) if (!f.url) used += f.size || 0;
   for (const o of await getVal(env, 'orders', [])) for (const f of liveFiles(o)) if (!f.lib && !f.url) used += f.size || 0;
+  for (const v of Object.values(await getVal(env, 'videos', {}))) used += v.size || 0;
   return used;
+}
+// Efface les vidéos qui ne sont plus dans aucun pack (celles de moins d'une heure restent : un pack est peut-être en cours de modification)
+async function cleanVideos(env, packs) {
+  const all = await getVal(env, 'videos', {}), text = JSON.stringify(packs || []);
+  const old = Object.keys(all).filter((id) => Date.now() - all[id].at > 3600e3 && !text.includes(`/api/videos/${id}"`));
+  if (!old.length || !env.FILES) return;
+  for (const id of old) await env.FILES.delete(videoKey(id)).catch(() => {});
+  await updateVal(env, 'videos', {}, (v) => { for (const id of old) delete v[id]; return v; });
 }
 const mo = (b) => Math.round(b / 1048576);
 async function checkSpace(env, request) {
@@ -1022,6 +1033,34 @@ async function route(request, env, ctx) {
     await env.FILES.put(shotKey(id), bytes, { metadata: { type: mm[1] } });
     return json({ ok: true, id, url: `${url.origin}/api/shots/${id}` });
   }
+  // Vidéo envoyée depuis l'espace admin (packs de photos) : le fichier est le corps de la requête
+  if (path === '/api/admin/videos' && method === 'POST') {
+    const user = await auth(env, request); adminOnly(user);
+    if (!env.FILES) throw new HttpError(500, 'Stockage KV non lié (variable FILES).');
+    if (+request.headers.get('Content-Length') > VIDEO_MAX_BYTES) throw new HttpError(413, 'Vidéo trop lourde (20 Mo max).');
+    await checkSpace(env, request);
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.length > VIDEO_MAX_BYTES) throw new HttpError(413, 'Vidéo trop lourde (20 Mo max).');
+    // Le type vient du contenu du fichier, pas de ce qu'annonce le navigateur
+    const type = String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp' ? 'video/mp4' : bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3 ? 'video/webm' : '';
+    if (!type) throw new HttpError(400, 'Vidéo invalide (MP4 ou WebM).');
+    const id = newId();
+    await env.FILES.put(videoKey(id), bytes, { metadata: { type } });
+    await updateVal(env, 'videos', {}, (v) => { v[id] = { size: bytes.length, at: Date.now() }; return v; });
+    return json({ ok: true, id, url: `${url.origin}/api/videos/${id}` });
+  }
+  // Lecture d'une vidéo (publique). Safari et l'iPhone demandent le fichier par morceaux (Range).
+  if ((m = /^\/api\/videos\/([a-z0-9]+)$/.exec(path)) && method === 'GET') {
+    if (!env.FILES) throw new HttpError(404, 'Vidéo introuvable.');
+    const { value, metadata } = await env.FILES.getWithMetadata(videoKey(m[1]), { type: 'arrayBuffer', cacheTtl: 86400 });
+    if (!value) throw new HttpError(404, 'Vidéo introuvable.');
+    const size = value.byteLength, headers = { 'Content-Type': (metadata && metadata.type) || 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' };
+    const rg = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+    if (!rg || (!rg[1] && !rg[2])) return new Response(value, { headers: { ...headers, 'Content-Length': String(size) } });
+    const from = rg[1] ? +rg[1] : Math.max(0, size - +rg[2]), to = rg[1] && rg[2] ? Math.min(+rg[2], size - 1) : size - 1;
+    if (from > to) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    return new Response(value.slice(from, to + 1), { status: 206, headers: { ...headers, 'Content-Range': `bytes ${from}-${to}/${size}`, 'Content-Length': String(to - from + 1) } });
+  }
   if (path === '/api/admin/products' && method === 'POST') {
     const user = await auth(env, request); adminOnly(user);
     const b = await readJson(request);
@@ -1107,7 +1146,13 @@ async function route(request, env, ctx) {
     }),
     packs: (v) => (Array.isArray(v) ? v : []).slice(0, 20).map((pk) => {
       const name = clampStr(pk && pk.name, 80).trim();
-      const imgs = (Array.isArray(pk && pk.imgs) ? pk.imgs : []).slice(0, 60).map((g) => [anyImg(g && g[0]), clampStr(g && g[1], 80).trim(), g && g[2] === 'sq' ? 'sq' : undefined].filter((x) => x !== undefined)).filter((g) => g[0]);
+      // Une entrée : [image, légende, 'sq' si carrée, vidéo] ; pour une vidéo, l'image est son aperçu
+      const imgs = (Array.isArray(pk && pk.imgs) ? pk.imgs : []).slice(0, 60).map((g) => {
+        const out = [anyImg(g && g[0]), clampStr(g && g[1], 80).trim()], sq = !!g && g[2] === 'sq', vid = g && /^https:\/\/[^\s"'<>]{1,400}$/.test(g[3] || '') ? g[3] : '';
+        if (sq || vid) out.push(sq ? 'sq' : '');
+        if (vid) out.push(vid);
+        return out;
+      }).filter((g) => g[0]);
       if (!name || !imgs.length) throw new HttpError(400, 'Chaque pack de photos a besoin d\'un nom et d\'au moins une image.');
       return { name, desc: clampStr(pk.desc, 200).trim(), id: clampStr(pk.id, 60).trim() || '', imgs, hidden: pk.hidden === true };
     })
@@ -1121,6 +1166,7 @@ async function route(request, env, ctx) {
     if (!cleanContent[b.section]) throw new HttpError(400, 'Section inconnue.');
     const value = cleanContent[b.section](b.value);
     await updateVal(env, 'content', {}, (c) => { c[b.section] = value; return c; });
+    if (b.section === 'packs') await cleanVideos(env, value);
     return json({ ok: true, section: b.section, value });
   }
   // Revenir aux valeurs par défaut d'une section
@@ -1128,6 +1174,7 @@ async function route(request, env, ctx) {
     const user = await auth(env, request); adminOnly(user);
     if (!cleanContent[m[1]]) throw new HttpError(400, 'Section inconnue.');
     await updateVal(env, 'content', {}, (c) => { delete c[m[1]]; return c; });
+    if (m[1] === 'packs') await cleanVideos(env, []);
     return json({ ok: true });
   }
 

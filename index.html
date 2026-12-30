@@ -614,6 +614,8 @@
   const src = f => SiteContent.imgSrc(f);
   const buildPackMenu = () => { ddMenu.innerHTML = packs.map((p, i) => `<li><button role="option" data-pack="${i}" aria-selected="${i === packIdx}"><img src="${esc(src((p.imgs[0] || [""])[0]))}" alt="" loading="lazy"><span><b>${esc(p.name)}</b><small>${count(p)}</small></span><i class="tick" data-lucide="check"></i></button></li>`).join(""); icons(); };
   buildPackMenu();
+  // Vidéos de la galerie : lues en boucle et sans son, seulement quand on les voit
+  const vIO = reduce ? null : new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: .2 });
   const renderPack = () => {
     if (!packs.length) { $("#gallery").innerHTML = ""; $("#dd-name").textContent = "No photos yet"; $("#dd-meta").textContent = ""; $("#photo-desc").textContent = ""; return; }
     packIdx = Math.min(packIdx, packs.length - 1);
@@ -624,7 +626,8 @@
     $("#photo-desc").textContent = p.desc;
     $("#photo-shop").href = p.id ? "shop.html?product=" + p.id : "shop.html"; $("#photo-shop").hidden = !p.id;
     $$("[data-pack]", ddMenu).forEach(b => b.setAttribute("aria-selected", +b.dataset.pack === packIdx));
-    $("#gallery").innerHTML = p.imgs.slice(0, SHOW).map(([f, n, c], i) => `<button class="${i === 0 ? "big" : c || ""}" data-photo="${packIdx}:${i}" aria-label="Enlarge: ${esc(n)}"><img src="${esc(src(f))}" alt="${esc(n)}" loading="lazy">${i === SHOW - 1 && p.imgs.length > SHOW ? `<span class="more">+${p.imgs.length - SHOW}</span>` : ""}</button>`).join("");
+    $("#gallery").innerHTML = p.imgs.slice(0, SHOW).map(([f, n, c, vid], i) => `<button class="${i === 0 ? "big" : c || ""}" data-photo="${packIdx}:${i}" aria-label="Enlarge: ${esc(n)}">${vid ? `<video src="${esc(vid)}" poster="${esc(src(f))}" muted loop playsinline preload="none"></video>` : `<img src="${esc(src(f))}" alt="${esc(n)}" loading="lazy">`}${i === SHOW - 1 && p.imgs.length > SHOW ? `<span class="more">+${p.imgs.length - SHOW}</span>` : ""}</button>`).join("");
+    $$("#gallery video").forEach(v => { v.muted = true; vIO && vIO.observe(v); });
   };
   const setDD = o => { dd.classList.toggle("open", o); ddBtn.setAttribute("aria-expanded", o); };
   ddBtn.addEventListener("click", e => { e.stopPropagation(); setDD(!dd.classList.contains("open")); });
@@ -642,11 +645,12 @@
   renderPack();
   let lbPack = 0, lbIdx = 0;
   const showPhoto = () => {
-    const [f, n] = packs[lbPack].imgs[lbIdx];
+    const [f, n, , vid] = packs[lbPack].imgs[lbIdx];
     $("#modal-in").className = "modal-in solo";
-    $("#modal-in").innerHTML = `<img class="lb-img" src="${esc(src(f))}" alt="${esc(n)}"><div class="cap">${esc(n)} · ${esc(packs[lbPack].name)} · ${lbIdx + 1} / ${packs[lbPack].imgs.length}</div>
+    $("#modal-in").innerHTML = `${vid ? `<video class="lb-img" src="${esc(vid)}" poster="${esc(src(f))}" controls loop playsinline aria-label="${esc(n)}"></video>` : `<img class="lb-img" src="${esc(src(f))}" alt="${esc(n)}">`}<div class="cap">${esc(n)} · ${esc(packs[lbPack].name)} · ${lbIdx + 1} / ${packs[lbPack].imgs.length}</div>
       <div class="btns" style="justify-content:center;margin-top:12px"><button class="btn btn-o" data-step="-1" aria-label="Previous photo"><i data-lucide="arrow-left"></i></button><button class="btn btn-o" data-step="1" aria-label="Next photo"><i data-lucide="arrow-right"></i></button></div>`;
     icons();
+    const v = $("#modal-in video"); if (v && !reduce) { v.muted = true; v.play().catch(() => {}); }
   };
   document.addEventListener("click", e => {
     const ph = e.target.closest("[data-photo]");
@@ -682,6 +686,8 @@
     } catch (e) { /* miroir indisponible */ }
   }
   const modal = $("#modal");
+  // Fenêtre fermée : la vidéo s'arrête
+  new MutationObserver(() => { if (!modal.classList.contains("open")) $$("video", modal).forEach(v => v.pause()); }).observe(modal, { attributes: true, attributeFilter: ["class"] });
   // Fiche d'un projet : photos, chiffres en direct, description, lien vers mes créations
   let openProj = null;
   const gameShots = {};

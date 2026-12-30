@@ -870,6 +870,40 @@
   };
   const uploadImg = async file => (await api("/api/admin/images", { method: "POST", body: JSON.stringify({ image: await shrinkImg(file) }) })).url;
 
+  // Vidéo d'un pack : une image tirée de la vidéo sert d'aperçu, puis le fichier part tel quel sur le serveur
+  const VIDEO_MB = 20;
+  const isVideo = file => /^video\//.test(file.type);
+  const videoPoster = file => new Promise((res, rej) => {
+    const v = document.createElement("video"), u = URL.createObjectURL(file);
+    const end = (fn, x) => { clearTimeout(late); v.onloadeddata = v.onseeked = v.onerror = null; v.removeAttribute("src"); v.load(); URL.revokeObjectURL(u); fn(x); };
+    const bad = () => end(rej, new Error("This video can't be played in the browser. Export it as MP4 (H.264)"));
+    const late = setTimeout(bad, 20000);
+    v.muted = true; v.playsInline = true; v.preload = "auto";
+    v.onloadeddata = () => { if (!v.videoWidth) return bad(); v.currentTime = Number.isFinite(v.duration) ? v.duration / 3 : .1; };
+    v.onseeked = () => {
+      const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas");
+      c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? end(res, new File([b], "poster.webp", { type: b.type })) : bad(), "image/webp", .84);
+    };
+    v.onerror = bad; v.src = u;
+  });
+  const uploadVideo = async file => {
+    if (!/^video\/(mp4|webm)$/.test(file.type)) throw new Error("Use an MP4 or WebM video");
+    if (file.size > VIDEO_MB * 1048576) throw new Error(`Video too big (${Math.ceil(file.size / 1048576)} MB, ${VIDEO_MB} MB max). Make it shorter or export it in 720p`);
+    const poster = await videoPoster(file);
+    try {
+      const { url } = await api("/api/admin/videos", { method: "POST", body: file, headers: { "Content-Type": file.type } });
+      return [await uploadImg(poster), url];
+    } catch (err) { throw err.message === "Route inconnue." ? new Error("Videos need the new worker.js on Cloudflare") : err; }
+  };
+  const PACK_ACCEPT = "image/png,image/jpeg,image/webp,video/mp4,video/webm";
+  // Une photo ou une vidéo → une entrée de pack : [image, légende] ou [aperçu, légende, "", vidéo]
+  const packEntry = async (file, caption) => {
+    if (!isVideo(file)) return [await uploadImg(file), caption];
+    const [poster, url] = await uploadVideo(file); return [poster, caption, "", url];
+  };
+
   /* Tarifs des services */
   let priceDraft = null, priceCat = "roblox";
   const syncPrices = () => {
@@ -1039,10 +1073,10 @@
         <label class="a-lbl">Name <input name="name" maxlength="80" value="${esc(p.name || "")}" placeholder="e.g. Medieval Castle Pack"></label>
         <label class="a-lbl">Description <input name="desc" maxlength="200" value="${esc(p.desc || "")}" placeholder="What's in the pictures"></label>
         <label class="a-lbl">Linked shop asset <select name="linked" class="a-select"><option value="">None (no “View in shop” button)</option>${X.Catalog.all().map(a => `<option value="${esc(a.id)}"${a.id === p.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
-        <div class="a-lbl">Photos <span class="a-hint">The first one is the big picture. Resized automatically.</span></div>
-        <div class="a-imgs">${(p.imgs || []).map(([f, cap], i) => `<div class="a-img${i ? "" : " cover"}"><img src="${esc(SC().imgSrc(f))}" alt=""><input data-pcap="${i}" value="${esc(cap || "")}" placeholder="Caption" maxlength="80">
-            <div class="a-img-acts"><button type="button" data-pimg-left="${i}" aria-label="Move left"${i ? "" : " disabled"}>←</button><button type="button" data-pimg-del="${i}" aria-label="Remove photo">×</button></div></div>`).join("")}
-          <label class="a-img add"><input type="file" accept="image/png,image/jpeg,image/webp" multiple id="pack-img" class="sr"><i data-lucide="image-plus"></i><span>Add photos</span></label></div>
+        <div class="a-lbl">Photos and videos <span class="a-hint">The first one is the big picture. Videos: MP4 or WebM, ${VIDEO_MB} MB max, played on loop without sound.</span></div>
+        <div class="a-imgs">${(p.imgs || []).map(([f, cap, , vid], i) => `<div class="a-img${i ? "" : " cover"}"><img src="${esc(SC().imgSrc(f))}" alt="">${vid ? '<span class="a-vid">Video</span>' : ""}<input data-pcap="${i}" value="${esc(cap || "")}" placeholder="Caption" maxlength="80">
+            <div class="a-img-acts"><button type="button" data-pimg-left="${i}" aria-label="Move left"${i ? "" : " disabled"}>←</button><label class="a-swap" title="Replace with another photo or video"><input type="file" accept="${PACK_ACCEPT}" class="sr" data-pimg-swap="${i}" aria-label="Replace ${esc(cap || "this item")}"><span aria-hidden="true">↻</span></label><button type="button" data-pimg-del="${i}" aria-label="Remove">×</button></div></div>`).join("")}
+          <label class="a-img add"><input type="file" accept="${PACK_ACCEPT}" multiple id="pack-img" class="sr"><i data-lucide="image-plus"></i><span>Add photos or videos</span></label></div>
         <button class="btn btn-w wide"><i data-lucide="save"></i>${p._i === undefined ? "Add pack" : "Save pack"}</button>
       </form>`;
     icons();
@@ -1111,9 +1145,20 @@
     }
     if (e.target.id === "pack-img" && e.target.files.length) {
       syncPack();
-      const files = [...e.target.files], add = e.target.closest(".a-img"); add.classList.add("busy"); add.querySelector("span").textContent = `Uploading ${files.length}…`;
-      for (const f of files) { try { packEdit.imgs.push([await uploadImg(f), f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")]); } catch (err) { toast(err.message); } }
-      renderPhotosAdmin();
+      const files = [...e.target.files], add = e.target.closest(".a-img"), into = packEdit; add.classList.add("busy"); add.querySelector("span").textContent = `Uploading ${files.length}…`; $("#pack-form .btn-w").disabled = true;
+      for (const f of files) { try { into.imgs.push(await packEntry(f, f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "))); } catch (err) { toast(err.message); } }
+      if (packEdit === into) { syncPack(); renderPhotosAdmin(); }
+    }
+    // Remplacer une photo par une autre photo ou une vidéo, à la même place et avec la même légende
+    const swap = e.target.closest("[data-pimg-swap]");
+    if (swap && swap.files[0]) {
+      syncPack();
+      const into = packEdit, item = into.imgs[+swap.dataset.pimgSwap], box = swap.closest(".a-img"); box.classList.add("busy"); $("#pack-form .btn-w").disabled = true; toast("Uploading…");
+      try {
+        const n = await packEntry(swap.files[0], ""); if (packEdit === into) syncPack();
+        item.splice(0, item.length, n[0], item[1], ...(n[3] ? [item[2] || "", n[3]] : item[2] ? [item[2]] : [])); toast("Replaced · save the pack to publish");
+      } catch (err) { toast(err.message); if (packEdit === into) syncPack(); }
+      if (packEdit === into) renderPhotosAdmin();
     }
   });
   document.addEventListener("submit", async e => {
@@ -1135,7 +1180,7 @@
     if (e.target.id === "pack-form") {
       e.preventDefault(); syncPack();
       if (!packEdit.name) { toast("Give the pack a name"); return; }
-      if (!packEdit.imgs.length) { toast("Add at least one photo"); return; }
+      if (!packEdit.imgs.length) { toast("Add at least one photo or video"); return; }
       const l = deep(SC().allPacks); if (packEdit._i === undefined) l.push(packEdit); else l[packEdit._i] = packEdit;
       const btn = e.target.querySelector(".btn-w"); btn.disabled = true;
       const old = packEdit._i === undefined ? null : SC().allPacks[packEdit._i].name, name = packEdit.name;

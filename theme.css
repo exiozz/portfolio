@@ -267,7 +267,7 @@ section { position: relative; }
 .gallery img { width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease); }
 .gallery button:hover img { scale: 1.05; }
 .gallery .more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); font: 500 14px/1 var(--mono); color: #fff; }
-.lb-img { max-height: 80vh; width: auto; max-width: 100%; margin: 0 auto; border-radius: 12px; display: block; }
+.modal-in .lb-img { max-height: calc(90vh - 150px); max-height: calc(90dvh - 150px); width: auto; max-width: 100%; margin: 0 auto; border-radius: 12px; display: block; }
 .modal-in.solo { display: block; width: auto; max-width: min(1200px, 100%); padding: 16px; text-align: center; }
 .modal-in.solo .cap { margin-top: 12px; font: 400 13px/1.4 var(--mono); color: var(--ink-2); }
 .proj-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
@@ -443,6 +443,9 @@ footer a:hover { color: var(--ink); }
 .modal.open { opacity: 1; visibility: visible; }
 .modal-in { width: min(980px, 100%); max-height: 90vh; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; padding: 28px; border-radius: 20px; background: var(--modal); border: 1px solid var(--line-2); }
 .modal-in img { width: 100%; border-radius: 12px; }
+/* La fenêtre est réduite pour tenir à l'écran (--mz, calculé dans motion.js) ; jamais de barre de défilement visible */
+.modal-in { zoom: var(--mz, 1); max-height: calc(90vh / var(--mz, 1)); max-height: calc(90dvh / var(--mz, 1)); scrollbar-width: none; overscroll-behavior: contain; }
+.modal-in::-webkit-scrollbar { display: none; }
 .modal h3 { margin: 8px 0 12px; font: 700 28px/1.1 var(--display); letter-spacing: -.02em; }
 .modal p { color: var(--ink-3); line-height: 1.75; margin: 0 0 20px; }
 .modal .close { position: absolute; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; background: var(--card-2); border: 1px solid var(--line-2); }

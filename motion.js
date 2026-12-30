@@ -1,6 +1,6 @@
 /*
  * Exiozz — animations partagées par index.html et shop.html.
- * Titres révélés mot à mot, images dévoilées au scroll, lumière qui suit la souris sur les cartes,
+ * Titres révélés mot à mot, images dévoilées au scroll, fenêtres ajustées à l'écran,
  * barre de progression, parallaxe.
  * Tout est coupé si le visiteur a demandé « moins d'animations » dans son système.
  */
@@ -44,6 +44,28 @@
   const fit = () => fitEls.forEach(el => el.style.setProperty("--fit", `${innerHeight - el.offsetHeight - 24}px`));
   if (window.ResizeObserver) { const ro = new ResizeObserver(fit); fitEls.forEach(el => ro.observe(el)); }
   addEventListener("resize", fit); fit();
+
+  /* Fenêtres : réduites juste ce qu'il faut pour tenir à l'écran sans descendre.
+     Si le texte deviendrait trop petit pour être lu, la taille reste normale et on peut défiler. */
+  const box = document.getElementById("modal-in");
+  if (box) {
+    const fitBox = () => {
+      const min = innerWidth <= 960 ? .8 : .65;
+      let z = 1; box.style.setProperty("--mz", 1);
+      for (let i = 0; i < 4 && box.scrollHeight > box.clientHeight + 1; i++) {
+        z = Math.floor(z * Math.min(.99, box.clientHeight / box.scrollHeight) * 1000) / 1000;
+        if (z < min) { z = 1; break; }
+        box.style.setProperty("--mz", z);
+      }
+      if (z === 1 || box.scrollHeight > box.clientHeight + 1) box.style.setProperty("--mz", 1);
+    };
+    let wait = 0;
+    const later = () => { cancelAnimationFrame(wait); wait = requestAnimationFrame(fitBox); };
+    new MutationObserver(later).observe(box, { childList: true, subtree: true });
+    box.addEventListener("load", later, true); // images chargées après coup
+    box.addEventListener("toggle", later, true);
+    addEventListener("resize", later);
+  }
 
   if (reduce) { root.classList.add("no-motion"); return; }
 

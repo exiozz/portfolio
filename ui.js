@@ -918,7 +918,7 @@
     const box = $("#a-prices"); if (!box) return;
     if (!priceDraft) priceDraft = deep(SC().plans);
     const list = priceDraft[priceCat] || (priceDraft[priceCat] = []);
-    box.innerHTML = `<p class="d-note" style="margin:0 0 12px">Starting prices shown in the Pricing tab and used by the quote simulator.${SC().edited().plans ? ' <b style="color:var(--accent)">Edited</b>' : ""}</p>
+    box.innerHTML = `<p class="d-note" style="margin:0 0 12px">Starting prices shown in the Pricing section and used by the quote simulator.${SC().edited().plans ? ' <b style="color:var(--accent)">Edited</b>' : ""}</p>
       <div class="cats a-pcats">${SC().CATS.map(([id, l]) => `<button type="button" aria-pressed="${id === priceCat}" data-pcat="${id}">${l}<span class="n">${(priceDraft[id] || []).length}</span></button>`).join("")}</div>
       <div class="a-svcs">${list.map(([n, d, eur, note, feats], k) => `<div class="a-svc" data-svc-row="${k}">
           <div class="a-svc-top"><input data-f="name" value="${esc(n)}" placeholder="Service name" maxlength="60" aria-label="Service name"><label class="a-price"><input data-f="price" type="number" min="0.5" step="0.5" value="${eur}" aria-label="Starting price in euros"><span>€</span></label><button type="button" class="c-rm" data-svc-del="${k}" aria-label="Delete ${esc(n)}"><i data-lucide="trash-2"></i></button></div>
@@ -958,6 +958,11 @@
           <label class="a-lbl">Roblox game link <input name="universeId" maxlength="300" value="${esc(p.universeId || "")}" placeholder="roblox.com/games/…"></label>
         </div>
         <p class="d-note" style="margin:0">Paste the game's link to show live players, max players, visits and its Roblox photos. It is then saved as the game's universe ID.</p>
+        <div class="a-grid3 a-links">
+          <label class="a-lbl">Website link <input name="site" maxlength="300" value="${esc(p.site || "")}" placeholder="yasko.fr"></label>
+          <label class="a-lbl">Discord link <input name="discord" maxlength="300" value="${esc(p.discord || "")}" placeholder="discord.gg/…"></label>
+        </div>
+        <p class="d-note" style="margin:0">Optional. Each link adds a button in the project's window.</p>
         <label class="a-lbl">Region on the globe <select name="country" class="a-select"><option value="">Worldwide (colors the whole map)</option>${SC().COUNTRIES.map(([c, n]) => `<option value="${c}"${c === p.country ? " selected" : ""}>${n}</option>`).join("")}</select></label>
         <label class="a-lbl">My creations for this game <select name="pack" class="a-select"><option value="">None (no button)</option>${SC().allPacks.map(k => `<option value="${esc(k.name)}"${k.name === p.pack ? " selected" : ""}>${esc(k.name)}</option>`).join("")}</select><span class="a-hint">A pack from the Photos tab. Create it there first.</span></label>
         <div class="a-lbl">Image <span class="a-hint">Shown on the card and in the details window.</span></div>
@@ -970,7 +975,13 @@
       </form>`;
     icons();
   }
-  const projFromForm = f => { const v = n => f.elements.namedItem(n).value.trim(); return { ...projEdit, t: v("t"), short: v("short"), d: v("d"), status: v("status"), tech: v("tech").split(",").map(x => x.trim()).filter(Boolean), universeId: v("universeId") || null, pack: v("pack"), country: v("country") }; };
+  const projFromForm = f => { const v = n => f.elements.namedItem(n).value.trim(); return { ...projEdit, t: v("t"), short: v("short"), d: v("d"), status: v("status"), tech: v("tech").split(",").map(x => x.trim()).filter(Boolean), universeId: v("universeId") || null, pack: v("pack"), country: v("country"), site: v("site"), discord: v("discord") }; };
+  // Lien collé avec ou sans https:// → adresse complète, ou une erreur claire
+  const toLink = (raw, name, ok) => {
+    const v = String(raw || "").trim(); if (!v) return "";
+    try { const u = new URL(/^https?:\/\//i.test(v) ? v.replace(/^http:/i, "https:") : "https://" + v); if (/\.[a-z]{2,}$/i.test(u.hostname) && (!ok || ok.test(u.hostname))) return u.href; } catch (e) {}
+    throw new Error(`Check the ${name} link`);
+  };
   // Lien du jeu (roblox.com/games/123/…) → identifiant d'univers, celui que demande l'API des joueurs en direct
   const toUniverse = async raw => {
     const v = String(raw || "").trim();
@@ -1169,11 +1180,12 @@
       if (!p.img) { toast("Add an image"); return; }
       const btn = e.target.querySelector(".btn-w"); btn.disabled = true;
       try {
+        p.site = toLink(p.site, "website"); p.discord = toLink(p.discord, "Discord", /(^|\.)(discord\.gg|discord\.com|discordapp\.com)$/i);
         p.universeId = await toUniverse(p.universeId);
         const l = deep(SC().allProjects); if (p._i === undefined) l.push(p); else l[p._i] = p;
         const r = await saveProjects(l, p._i === undefined ? "Project added" : "Project saved");
         // Ancienne version du serveur : elle ignore les photos et le pack
-        if (r && Array.isArray(r.value) && r.value.some(x => !x.shots || x.country === undefined)) toast("Saved, but photos, creations and region need the new worker.js on Cloudflare");
+        if (r && Array.isArray(r.value) && r.value.some(x => !x.shots || x.country === undefined || x.site === undefined)) toast("Saved, but the newest fields (links, region, photos) need the new worker.js on Cloudflare");
         projEdit = null; renderProjectsAdmin();
       } catch (err) { toast(err.message); btn.disabled = false; }
     }

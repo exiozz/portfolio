@@ -21,6 +21,7 @@
     // universeId : identifiant Roblox du jeu pour les joueurs en direct (vide = rien n'est affiché)
     // shots : photos du jeu ; pack : nom du pack de l'onglet Photos qui montre tes créations pour ce jeu
     // hidden : true = masqué du site (bouton œil de l'espace admin), pour les projets et les packs
+    // site, discord : liens https affichés en boutons dans la fiche du projet
     // country : code du pays colorié sur le globe (vide = jeu mondial, toute la carte est coloriée)
     projects: [
       { id: "bomb-duels", t: "Bomb Duels", img: "img/bomb-duels.jpg", d: "Roblox arena game with a smooth movement system, built for fast-paced duels.", short: "Roblox arena game with a smooth movement system.", tech: ["Lua", "Movement system", "Arena"], status: "Completed", universeId: null, shots: [1, 2, 3, 4, 5].map(i => `img/bomb-duels-${i}.webp`), pack: "" }

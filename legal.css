@@ -91,3 +91,7 @@ footer a:hover { color: var(--ink); }
   .top nav, .legal-tabs, .toc, footer { display: none; }
   body { background: #fff; color: #000; }
 }
+
+/* Aucune barre de défilement visible (la molette, le doigt et le clavier marchent toujours) */
+* { scrollbar-width: none !important; }
+*::-webkit-scrollbar { display: none !important; width: 0; height: 0; }

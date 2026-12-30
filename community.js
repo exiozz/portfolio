@@ -10,7 +10,7 @@
   const icons = () => window.lucide && lucide.createIcons();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ago = ts => { const m = Math.round((Date.now() - ts) / 6e4); return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
-  const avatar = (src, name) => src ? `<img class="cm-av" src="${esc(src)}" alt="" loading="lazy">` : `<span class="cm-av">${esc((name || "?").replace(/[^a-z0-9]/gi, "").slice(0, 1).toUpperCase() || "?")}</span>`;
+  const avatar = (src, name) => src ? `<img class="cm-av" src="${esc(src)}" alt="" loading="lazy">` : `<span class="cm-av">${esc(UI.initial(name))}</span>`;
   const signedIn = () => !!A.user;
 
   /* ============================ Mur d'idées ============================ */

@@ -327,7 +327,7 @@
     if (!UI.Chat || !UI.Chat.signedIn()) return "";
     const items = chatUnread();
     const rows = items.map(m => `<li class="fresh nm"><button data-news-chat="${esc(m.id)}">
-        ${m.avatar ? `<img class="nm-av" src="${esc(m.avatar)}" alt="">` : `<span class="nm-av${m.who === "Exiozz" ? " brand" : ""}">${m.who === "Exiozz" ? "" : esc(m.who.charAt(0).toUpperCase())}</span>`}
+        ${m.avatar ? `<img class="nm-av" src="${esc(m.avatar)}" alt="">` : `<span class="nm-av${m.who === "Exiozz" ? " brand" : ""}">${m.who === "Exiozz" ? "" : esc(UI.initial(m.who))}</span>`}
         <span class="nm-txt"><span class="news-meta"><span class="news-tag">Message</span>${agoShort(m.ts)}<span class="news-new">New</span></span>
         <b>${esc(m.who)}${m.username ? ` <em>@${esc(m.username)}</em>` : ""} · #${esc(m.id.slice(-6).toUpperCase())}</b><span>${esc(m.text)}</span></span></button></li>`).join("");
     return `<div class="news-sec"><span>Messages</span><button data-news-inbox>Open chat</button></div>

@@ -20,6 +20,8 @@
     },
     // universeId : identifiant Roblox du jeu pour les joueurs en direct (vide = rien n'est affiché)
     // shots : photos du jeu ; pack : nom du pack de l'onglet Photos qui montre tes créations pour ce jeu
+    // hidden : true = masqué du site (bouton œil de l'espace admin), pour les projets et les packs
+    // country : code du pays colorié sur le globe (vide = jeu mondial, toute la carte est coloriée)
     projects: [
       { id: "bomb-duels", t: "Bomb Duels", img: "img/bomb-duels.jpg", d: "Roblox arena game with a smooth movement system, built for fast-paced duels.", short: "Roblox arena game with a smooth movement system.", tech: ["Lua", "Movement system", "Arena"], status: "Completed", universeId: null, shots: [1, 2, 3, 4, 5].map(i => `img/bomb-duels-${i}.webp`), pack: "" }
     ],
@@ -38,10 +40,14 @@
     // group : collab | contrib | donor | buyer ; l'ordre de la liste = l'ordre affiché (et le classement des acheteurs)
     people: []
   };
+  // Pays : [code, nom, latitude, longitude] (avis, projets et globe)
+  const COUNTRIES = [["AR","Argentina",-35.4,-65.2],["AU","Australia",-25.3,133.8],["AT","Austria",47.5,14.6],["BE","Belgium",50.6,4.6],["BR","Brazil",-10.8,-52.9],["CM","Cameroon",5.7,12.4],["CA","Canada",53.5,-100],["CL","Chile",-33,-71],["CN","China",35.9,104.2],["CO","Colombia",4.6,-74.1],["CI","Côte d'Ivoire",7.5,-5.5],["DK","Denmark",56,9.5],["DZ","Algeria",28,2.6],["EG","Egypt",26.8,30.8],["FI","Finland",64,26],["FR","France",46.6,2.4],["DE","Germany",51.2,10.4],["GR","Greece",39.1,22],["HT","Haiti",19,-72.3],["IN","India",22,79],["ID","Indonesia",-2.5,118],["IE","Ireland",53.2,-8],["IT","Italy",42.8,12.6],["JP","Japan",36.2,138.3],["LU","Luxembourg",49.8,6.1],["MA","Morocco",31.8,-7.1],["MX","Mexico",23.6,-102.5],["NL","Netherlands",52.2,5.5],["NZ","New Zealand",-41.3,174.8],["NG","Nigeria",9.1,8.7],["NO","Norway",61,9],["PH","Philippines",12.9,121.8],["PL","Poland",52,19.4],["PT","Portugal",39.6,-8],["RE","Réunion",-21.1,55.5],["RO","Romania",45.9,24.9],["RU","Russia",61.5,100],["SA","Saudi Arabia",23.9,45.1],["SN","Senegal",14.5,-14.5],["ZA","South Africa",-30.6,22.9],["KR","South Korea",36.5,127.9],["ES","Spain",40.2,-3.7],["SE","Sweden",62,15],["CH","Switzerland",46.8,8.2],["TH","Thailand",15.9,100.9],["TN","Tunisia",34,9.5],["TR","Turkey",39,35],["AE","United Arab Emirates",23.4,53.8],["GB","United Kingdom",54,-2.5],["UA","Ukraine",49,31.4],["US","United States",39.5,-98.4],["VN","Vietnam",16,107.8]];
   const PEOPLE_GROUPS = [["collab", "Collaborators", "Worked with me"], ["contrib", "Contributors", "Helped the project"], ["donor", "Donors", "Supported my work"], ["buyer", "Top buyers", "Most loyal clients"]];
   const clone = v => JSON.parse(JSON.stringify(v));
   // Les tableaux et objets gardent la même référence : l'accueil les relit après chaque mise à jour
   const DATA = { plans: clone(DEFAULTS.plans), projects: clone(DEFAULTS.projects), packs: clone(DEFAULTS.packs), people: clone(DEFAULTS.people) };
+  // Tout, éléments masqués compris (pour l'espace admin) ; DATA ne garde que ce qui est visible sur le site
+  const ALL = { projects: clone(DEFAULTS.projects), packs: clone(DEFAULTS.packs) };
   const KEY = "exiozz-content";
   const store = {
     get() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } },
@@ -55,14 +61,15 @@
     ["plans", "projects", "packs", "people"].forEach(k => fill(DATA[k], server && server[k] ? server[k] : DEFAULTS[k]));
     // Projet enregistré avant l'ajout des photos : il garde celles par défaut
     DATA.projects.forEach(p => { if (!p.shots) p.shots = clone((DEFAULTS.projects.find(d => d.id === p.id) || {}).shots || []); });
+    ["projects", "packs"].forEach(k => { fill(ALL[k], DATA[k]); fill(DATA[k], ALL[k].filter(x => !x.hidden)); });
     if (!quiet) document.dispatchEvent(new CustomEvent("contentchange"));
   };
   apply(store.get(), true);
   // Image d'un pack : nom de fichier seul (dossier img/) ou adresse complète (envoyée depuis l'espace admin)
   const imgSrc = f => /^(https?:)?\/\//.test(f) || /^(img|assets)\//.test(f) ? f : "img/" + f;
   const SiteContent = {
-    CATS, DEFAULTS, imgSrc, PEOPLE_GROUPS,
-    get plans() { return DATA.plans; }, get projects() { return DATA.projects; }, get packs() { return DATA.packs; }, get people() { return DATA.people; },
+    CATS, DEFAULTS, imgSrc, PEOPLE_GROUPS, COUNTRIES,
+    get plans() { return DATA.plans; }, get projects() { return DATA.projects; }, get packs() { return DATA.packs; }, get allProjects() { return ALL.projects; }, get allPacks() { return ALL.packs; }, get people() { return DATA.people; },
     edited: () => store.get(),
     async reload() {
       try { const r = await fetch(API + "/api/content", { cache: "no-store" }); if (!r.ok) return; const d = await r.json(); store.set(d || {}); apply(d || {}); } catch (e) {}

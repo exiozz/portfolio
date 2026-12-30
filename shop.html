@@ -154,6 +154,7 @@
 .stars-pick { display: flex; gap: 2px; }
 .stars-pick button { font-size: 22px; line-height: 1; color: var(--ink-4); padding: 2px; }
 .stars-pick button.on { color: #f5c542; }
+.stars-pick button svg { width: 22px; height: 22px; display: block; }
 @media (max-width: 960px) {
   .bundle-strip { flex-wrap: wrap; }
   .s-hero { padding-top: 120px; }
@@ -267,6 +268,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="waves.js"></script>
 <script src="promo.js"></script>
 <script src="content.js"></script>
 <script src="ui.js"></script>
@@ -385,12 +387,12 @@
   const reviewsHTML = p => {
     const list = ratings[p.id] || [], a = avgOf(p.id);
     const mine = A.user && list.find(r => r.discordId === A.user.id);
-    const items = list.slice(0, 4).map(r => `<div class="cmt">${r.avatar ? `<img class="av" src="${esc(r.avatar)}" alt="">` : `<span class="av">${esc((r.name || "?").slice(0, 1).toUpperCase())}</span>`}<div><b>${esc(r.name || "Buyer")}</b> <span class="rate"><i>${"★".repeat(r.rating)}</i></span>${r.text ? `<p>${esc(r.text)}</p>` : ""}${r.image ? `<button class="cmt-shot" data-shot="${esc(r.image)}" data-shot-by="${esc(r.name || "Buyer")}" aria-label="Enlarge screenshot"><img src="${shotUrl(r.image)}" alt="" loading="lazy"></button>` : ""}</div>${canManage(r) ? `<button class="like" data-ardel="${esc(r.discordId)}" aria-label="Delete this rating"><i data-lucide="trash-2" style="width:13px;height:13px"></i></button>` : "<span></span>"}</div>`).join("");
+    const items = list.slice(0, 4).map(r => `<div class="cmt">${r.avatar ? `<img class="av" src="${esc(r.avatar)}" alt="">` : `<span class="av">${esc(UI.initial(r.name))}</span>`}<div><b>${esc(UI.cleanName(r.name || "Buyer"))}</b>${UI.stars(r.rating)}${r.text ? `<p>${esc(r.text)}</p>` : ""}${r.image ? `<button class="cmt-shot" data-shot="${esc(r.image)}" data-shot-by="${esc(r.name || "Buyer")}" aria-label="Enlarge screenshot"><img src="${shotUrl(r.image)}" alt="" loading="lazy"></button>` : ""}</div>${canManage(r) ? `<button class="like" data-ardel="${esc(r.discordId)}" aria-label="Delete this rating"><i data-lucide="trash-2" style="width:13px;height:13px"></i></button>` : "<span></span>"}</div>`).join("");
     let form;
     if (!A.user) form = `<div class="ar-lock"><i data-lucide="lock"></i><span>Bought it? Sign in to rate it.</span><button class="btn btn-o" data-signin>Sign in</button></div>`;
     else if (myOrders === null) form = `<div class="ar-lock"><i data-lucide="loader"></i><span>Checking your purchases…</span></div>`;
     else if (!boughtIt(p.id)) form = `<div class="ar-lock"><i data-lucide="shield-check"></i><span>Only verified buyers can rate this asset.</span></div>`;
-    else form = `<form class="ar-form" id="ar-form"><b style="font-size:13px">${mine ? "Update your rating" : "Rate this asset"}</b><div class="stars-pick" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" aria-checked="${v === pick}" aria-label="${v} star${v > 1 ? "s" : ""}" data-pick="${v}" class="${v <= pick ? "on" : ""}">★</button>`).join("")}</div><label class="sr" for="ar-text">Your review</label><textarea id="ar-text" name="text" maxlength="600" placeholder="What did you think? (optional)">${esc(draftText !== null ? draftText : mine ? mine.text || "" : "")}</textarea>
+    else form = `<form class="ar-form" id="ar-form"><b style="font-size:13px">${mine ? "Update your rating" : "Rate this asset"}</b><div class="stars-pick" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" aria-checked="${v === pick}" aria-label="${v} star${v > 1 ? "s" : ""}" data-pick="${v}" class="${v <= pick ? "on" : ""}">${UI.starSvg}</button>`).join("")}</div><label class="sr" for="ar-text">Your review</label><textarea id="ar-text" name="text" maxlength="600" placeholder="What did you think? (optional)">${esc(draftText !== null ? draftText : mine ? mine.text || "" : "")}</textarea>
       ${(() => { const cur = shotData || (!shotRemove && mine && mine.image ? shotUrl(mine.image) : null); return cur
         ? `<div class="shot-pick has"><img src="${cur}" alt="Your screenshot"><div><b>${shotData ? "New screenshot" : "Your screenshot"}</b><span>Shown in “Made with this asset”</span></div><button type="button" class="btn btn-o" data-shot-clear>Remove</button></div>`
         : `<label class="shot-pick"><input type="file" accept="image/png,image/jpeg,image/webp" id="shot-file" class="sr"><i data-lucide="image-plus"></i><div><b>Add a screenshot of your game</b><span>Optional · show what you built with it (PNG, JPG, WebP)</span></div></label>`; })()}

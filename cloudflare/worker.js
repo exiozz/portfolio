@@ -1092,7 +1092,8 @@ async function route(request, env, ctx) {
       return { id: clampStr(pr.id, 60).toLowerCase().replace(/[^a-z0-9-]/g, '') || t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), t, img,
         short: clampStr(pr.short, 160).trim(), d: clampStr(pr.d, 600).trim(), status: clampStr(pr.status, 30).trim() || 'Completed',
         tech: (Array.isArray(pr.tech) ? pr.tech : []).map((x) => clampStr(x, 30).trim()).filter(Boolean).slice(0, 8), universeId: /^\d{1,15}$/.test(uid) ? +uid : null,
-        shots: (Array.isArray(pr.shots) ? pr.shots : []).map(anyImg).filter(Boolean).slice(0, 12), pack: clampStr(pr.pack, 80).trim() };
+        shots: (Array.isArray(pr.shots) ? pr.shots : []).map(anyImg).filter(Boolean).slice(0, 12), pack: clampStr(pr.pack, 80).trim(),
+        country: /^[A-Z]{2}$/.test(pr.country) ? pr.country : '', hidden: pr.hidden === true };
     }),
     people: (v) => (Array.isArray(v) ? v : []).slice(0, 120).map((pp) => {
       const name = clampStr(pp && pp.name, 60).trim();
@@ -1108,7 +1109,7 @@ async function route(request, env, ctx) {
       const name = clampStr(pk && pk.name, 80).trim();
       const imgs = (Array.isArray(pk && pk.imgs) ? pk.imgs : []).slice(0, 60).map((g) => [anyImg(g && g[0]), clampStr(g && g[1], 80).trim(), g && g[2] === 'sq' ? 'sq' : undefined].filter((x) => x !== undefined)).filter((g) => g[0]);
       if (!name || !imgs.length) throw new HttpError(400, 'Chaque pack de photos a besoin d\'un nom et d\'au moins une image.');
-      return { name, desc: clampStr(pk.desc, 200).trim(), id: clampStr(pk.id, 60).trim() || '', imgs };
+      return { name, desc: clampStr(pk.desc, 200).trim(), id: clampStr(pk.id, 60).trim() || '', imgs, hidden: pk.hidden === true };
     })
   };
   if (path === '/api/content' && method === 'GET') {
